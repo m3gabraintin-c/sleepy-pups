@@ -1,4 +1,4 @@
-import { currentUser, load, logIn, logOut, onLogOut, saveEntry, saveOutfit } from './db.js';
+import { load, saveEntry, saveMe, saveOutfit } from './db.js';
 import { art, el } from './dom.js';
 import { monthView, weekView } from './calendar.js';
 import { PREVIEW_BOX, WARDROBE } from './wardrobe.js';
@@ -164,7 +164,7 @@ function fillForm() {
 
 async function refresh() {
   data = await load();
-  if (!profile(me)) throw new Error('no profile');
+  me = data.me;
   const stars = totalStars(data.entries);
   document.body.dataset.me = profile(me).pup;
   drawPups(stars);
@@ -209,42 +209,6 @@ function move(direction) {
   drawCalendar();
 }
 
-async function enter() {
-  try {
-    await refresh();
-  } catch (error) {
-    console.error(error);
-    $('hello').textContent = data && !profile(me)
-      ? "This login isn't linked to a pup yet."
-      : "Your sleep log couldn't load. Refresh to try again.";
-    $('log-out').hidden = false;
-    return;
-  }
-  $('date').value = today;
-  fillForm();
-  $('hello').textContent = 'Log your sleep and wake your pup up.';
-  $('app').hidden = false;
-  $('log-out').hidden = false;
-}
-
-async function submitLogin(event) {
-  event.preventDefault();
-  $('log-in').disabled = true;
-  $('login-status').textContent = '';
-  try {
-    me = await logIn($('email').value.trim(), $('password').value);
-    $('password').value = '';
-    $('login').hidden = true;
-    await enter();
-  } catch (error) {
-    $('login-status').textContent = error.code === 'invalid_credentials'
-      ? "That email and password don't match."
-      : "Couldn't log in. Check your connection and try again.";
-  } finally {
-    $('log-in').disabled = false;
-  }
-}
-
 async function start() {
   const files = ['biscuit', 'plum', 'wardrobe', 'moods', 'jar'];
   const drawings = await Promise.all(files.map(async (name) => {
@@ -258,28 +222,31 @@ async function start() {
     el('input', { type: 'radio', name: 'mood', value: String(i + 1) }), art('0 0 64 64', [{ id: `mood-${i + 1}` }]), el('span', {}, name))));
 
   $('date').max = today;
-  $('login').addEventListener('submit', submitLogin);
   $('log').addEventListener('submit', submit);
   $('log').addEventListener('input', (e) => (e.target.id === 'date' ? fillForm() : drawTotal()));
   $('earlier').addEventListener('click', () => move(-1));
   $('later').addEventListener('click', () => move(1));
   $('show-week').addEventListener('click', () => { view = 'week'; drawCalendar(); });
   $('show-month').addEventListener('click', () => { view = 'month'; drawCalendar(); });
-  $('log-out').addEventListener('click', () => logOut().catch(() => { $('hello').textContent = "Couldn't log out. Try again."; }));
-  onLogOut(() => location.reload());
-  // A home screen app can stay open for days: pick up the new date, and the other person's changes.
+  // A home screen app can stay open for days: pick up the new date.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || $('app').hidden) return;
-    if (isoDate(new Date()) !== today) location.reload();
-    else refresh().catch(console.error); // keep showing what's already loaded
+    if (!document.hidden && isoDate(new Date()) !== today) location.reload();
   });
 
-  me = await currentUser();
-  if (me) await enter();
-  else {
-    $('hello').textContent = 'Log in to see your pups.';
-    $('login').hidden = false;
+  await refresh();
+  $('date').value = today;
+  fillForm();
+  for (const input of document.querySelectorAll('input[name=me]')) {
+    input.checked = input.value === me;
+    input.addEventListener('change', async () => {
+      await saveMe(input.value);
+      await refresh();
+      fillForm();
+    });
   }
+  $('hello').textContent = 'Log your sleep and wake your pup up.';
+  $('app').hidden = false;
+  navigator.storage?.persist?.(); // asks the browser not to clear entries when space runs low
 }
 
 start().catch((error) => {

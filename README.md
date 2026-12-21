@@ -4,25 +4,15 @@ A little sleep tracker for two. Log your sleep, fill a shared jar with stars, an
 
 Open it at https://m3gabraintin-c.github.io/sleepy-pups/
 
-It's plain HTML, CSS and JavaScript on GitHub Pages, with entries stored in Supabase. Pushing to `main` updates the site.
+It's plain HTML, CSS and JavaScript on GitHub Pages. No accounts and no setup. Pushing to `main` updates the site.
 
-## Setup
+## Where entries are saved
 
-1. Create a Supabase project and run `schema.sql` in its SQL editor.
-2. Put the project URL and publishable key in `js/config.js`. Both are safe to publish. Never commit the secret key.
-3. In Supabase, add one user per person, then turn off new sign-ups.
-4. Link each user to a pup, `biscuit` or `plum`, in the SQL editor:
-
-```sql
-insert into public.profiles (id, name, pup)
-select id, 'Name to show', 'biscuit' from auth.users where email = 'person@example.com';
-```
-
-A login with no pup can't see or save anything.
+In the browser you log them in, and nowhere else. Two phones won't show each other's entries, and clearing the browser's data deletes them.
 
 ## On your phone
 
-Open the site, use Share (iPhone) or the browser menu (Android) to add it to the home screen, then log in there.
+Open the site and use Share (iPhone) or the browser menu (Android) to add it to the home screen. Do this before logging anything, because on iPhone the home screen version keeps its own entries, separate from Safari.
 
 ## Working on it
 

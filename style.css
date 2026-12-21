@@ -31,7 +31,13 @@ header { text-align: center; }
 @keyframes breathe { 50% { transform: scaleY(1.035); } }
 @keyframes stretch { 40% { transform: scale(1.05, .95); } 70% { transform: scale(.98, 1.03); } }
 
-#moods input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch { border: 0; padding: 0; margin: 0; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.switch legend { float: left; margin-right: 4px; padding: 0; }
+.switch label { position: relative; }
+.switch span { display: block; padding: 9px 18px; border-radius: 99px; border: 2px solid var(--line); background: var(--milk); font-weight: 700; }
+.switch input:checked + span { background: var(--pup); border-color: var(--dusk); }
+.switch input:focus-visible + span { outline: 3px solid var(--dusk); outline-offset: 2px; }
+.switch input, #moods input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 
 .card { background: var(--milk); border-radius: 28px; padding: 22px 20px; display: grid; gap: 16px; }
 .card > * { min-width: 0; }
@@ -45,8 +51,6 @@ input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 
 input[type=range]::-moz-range-track { height: 12px; border-radius: 99px; background: var(--line); }
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -8px; border-radius: 50%; background: var(--mint); border: 2.5px solid var(--dusk); }
 input[type=range]::-moz-range-thumb { width: 23px; height: 23px; border-radius: 50%; background: var(--mint); border: 2.5px solid var(--dusk); }
-.field.stacked { grid-template-columns: 1fr; }
-.field.stacked input { width: 100%; }
 #times { display: grid; gap: 12px; }
 .check { display: flex; align-items: center; gap: 10px; }
 .check input { width: 22px; height: 22px; margin: 0; accent-color: #6FB795; }
@@ -62,8 +66,7 @@ input[type=range]::-moz-range-thumb { width: 23px; height: 23px; border-radius: 
 .main { border: 2.5px solid var(--dusk); background: var(--mint); border-radius: 99px; padding: 13px; font-weight: 800; font-size: 1.1rem; }
 .main:active { transform: translateY(2px); }
 #status { text-align: center; font-weight: 700; }
-#login-status { text-align: center; font-weight: 700; }
-#login-status:empty, #status:empty { display: none; }
+#status:empty { display: none; }
 
 .jar-card { grid-template-columns: 104px 1fr; align-items: center; }
 .jar-card > div:last-child { display: grid; gap: 4px; }
