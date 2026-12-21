@@ -17,6 +17,7 @@ let selected = today;
 let view = 'week';
 let weekEnd = today;
 let month = `${today.slice(0, 8)}01`;
+let stages; // 3D pups by profile id, once loaded
 
 const find = (user, date) => data.entries.find((e) => e.user === user && e.date === date);
 const profile = (id) => data.profiles.find((p) => p.id === id);
@@ -33,12 +34,15 @@ function drawPups(stars) {
       const item = WARDROBE.find((w) => w.id === p[type]);
       return item && item.stars <= stars ? [{ id: item.id }] : [];
     };
-    const svg = art('0 10 250 205', [
+    const label = `${p.name} is ${awake ? 'awake' : 'asleep'}`;
+    const stage = stages?.[p.id];
+    stage?.update({ awake, label, hat: wearing('hat')[0]?.id, blanket: wearing('blanket')[0]?.id, bed: wearing('bed')[0]?.id });
+    const picture = stage?.canvas ?? art('0 10 250 205', [
       { id: `${p.pup}-body`, className: 'breathes' }, ...wearing('blanket'),
       { id: `${p.pup}-head` }, { id: `${p.pup}-${awake ? 'awake' : 'asleep'}` },
       ...wearing('hat'), ...wearing('bed'),
-    ], `${p.name} is ${awake ? 'awake' : 'asleep'}`);
-    return el('figure', { className: awake ? 'pup awake' : 'pup asleep' }, svg,
+    ], label);
+    return el('figure', { className: awake ? 'pup awake' : 'pup asleep' }, picture,
       el('figcaption', {}, el('strong', {}, p.name), awake ? ' is up!' : ' is still asleep'));
   }));
 }
@@ -209,6 +213,18 @@ function move(direction) {
   drawCalendar();
 }
 
+// The flat drawings show first, and stay if 3D can't load.
+async function loadStages() {
+  try {
+    const { makeStage } = await import('./pups3d.js');
+    stages = Object.fromEntries(data.profiles.map((p) => [p.id, makeStage(p.pup)]));
+    drawPups(totalStars(data.entries));
+  } catch (error) {
+    console.warn('Showing flat pups instead of 3D ones.', error);
+    stages = undefined;
+  }
+}
+
 async function start() {
   const files = ['biscuit', 'plum', 'wardrobe', 'moods', 'jar'];
   const drawings = await Promise.all(files.map(async (name) => {
@@ -246,6 +262,7 @@ async function start() {
   }
   $('hello').textContent = 'Log your sleep and wake your pup up.';
   $('app').hidden = false;
+  loadStages();
   navigator.storage?.persist?.(); // asks the browser not to clear entries when space runs low
 }
 

@@ -26,6 +26,8 @@ header { text-align: center; }
 #pups:not(:empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
 .pup { margin: 0; }
 .pup svg, #jar svg { display: block; width: 100%; overflow: visible; }
+.stage { display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y; }
+.stage:active { cursor: grabbing; }
 .asleep .breathes { animation: breathe 4s ease-in-out infinite; transform-origin: 140px 160px; }
 .awake svg { animation: stretch .6s ease-out; transform-origin: 50% 80%; }
 @keyframes breathe { 50% { transform: scaleY(1.035); } }
