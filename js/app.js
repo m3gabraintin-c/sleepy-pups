@@ -1,7 +1,7 @@
 import { load, saveEntry, saveMe, saveOutfit } from './db.js';
 import { art, el } from './dom.js';
 import { monthView, weekView } from './calendar.js';
-import { PREVIEW_BOX, WARDROBE } from './wardrobe.js';
+import { PREVIEW_BOX, SLOTS, WARDROBE } from './wardrobe.js';
 import {
   addDays, dayMinutes, formatMinutes, isoDate, nightMinutes, parseDate, problemWith, starsFor, totalStars,
 } from './sleep.js';
@@ -36,11 +36,11 @@ function drawPups(stars) {
     };
     const label = `${p.name} is ${awake ? 'awake' : 'asleep'}`;
     const stage = stages?.[p.id];
-    stage?.update({ awake, label, hat: wearing('hat')[0]?.id, blanket: wearing('blanket')[0]?.id, bed: wearing('bed')[0]?.id });
+    stage?.update({ awake, label, ...Object.fromEntries(SLOTS.map((slot) => [slot, wearing(slot)[0]?.id])) });
     const picture = stage?.canvas ?? art('0 10 250 205', [
       { id: `${p.pup}-body`, className: 'breathes' }, ...wearing('blanket'),
       { id: `${p.pup}-head` }, { id: `${p.pup}-${awake ? 'awake' : 'asleep'}` },
-      ...wearing('hat'), ...wearing('bed'),
+      ...wearing('hat'), ...wearing('bed'), ...wearing('bedside'), ...wearing('overhead'),
     ], label);
     return el('figure', { className: awake ? 'pup awake' : 'pup asleep' }, picture,
       el('figcaption', {}, el('strong', {}, p.name), awake ? ' is up!' : ' is still asleep'));

@@ -257,6 +257,98 @@ const BEDS = {
   },
 };
 
+const glow = (name, strength = 0.7) => new THREE.MeshStandardMaterial({ color: COLOR[name], emissive: COLOR[name], emissiveIntensity: strength, roughness: 0.6 });
+function starShape(r) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5;
+    shape[i ? 'lineTo' : 'moveTo'](Math.sin(a) * (i % 2 ? r * 0.45 : r), Math.cos(a) * (i % 2 ? r * 0.45 : r));
+  }
+  return new THREE.ExtrudeGeometry(shape, { depth: r * 0.3, bevelSize: r * 0.08, bevelThickness: r * 0.08, bevelSegments: 2 });
+}
+// A droopy string pinned up out of sight at both ends, with a few points along it to hang things from.
+function swag(width, low, back) {
+  const curve = new THREE.CatmullRomCurve3([[-width - 0.9, 4.4, back], [-width, 3.3, back], [0, low, back], [width, 3.3, back], [width + 0.9, 4.4, back]]
+    .map((p) => new THREE.Vector3(...p)));
+  const string = mesh(new THREE.TubeGeometry(curve, 80, 0.012, 6), 'dusk');
+  return { string, along: (n) => Array.from({ length: n }, (_, i) => curve.getPointAt(0.22 + (0.56 * i) / (n - 1))) };
+}
+
+// Things that stand beside the pup on the ground, about knee high.
+const BEDSIDE = {
+  nightlight() {
+    const cap = mesh(blob(0.34, 0.26, 0.34, 2.2, 0.52), glow('berry', 0.35), 0, 0.36, 0);
+    const lamp = group(pill(0.11, 0.2, 'cream', 0, 0.2, 0), cap);
+    [[0.15, 0.5, 0.18], [-0.12, 0.55, 0.2], [0.02, 0.6, -0.2], [-0.24, 0.44, -0.04]].forEach(([x, y, z]) => lamp.add(ball(0.05, glow('white', 0.4), x, y, z)));
+    lamp.userData.tick = (s) => { cap.material.emissiveIntensity = 0.35 + Math.sin(s * 1.2) * 0.1; };
+    return lamp;
+  },
+  milk() {
+    const cup = new THREE.MeshStandardMaterial({ color: COLOR.sky, roughness: 0.35 });
+    const steam = [-0.06, 0.08].map((x) => line([0, 0.1, 0.2, 0.3].map((y, i) => [x + (i % 2 ? 0.05 : -0.05), 0.5 + y, 0]), 0.022,
+      new THREE.MeshStandardMaterial({ color: COLOR.white, transparent: true, opacity: 0.7 })));
+    const mug = group(mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.4, 32), cup, 0, 0.2, 0),
+      mesh(new THREE.CircleGeometry(0.18, 32), 'cream', 0, 0.37, 0, [-Math.PI / 2, 0, 0]),
+      mesh(new THREE.TorusGeometry(0.1, 0.035, 10, 24, Math.PI), cup, 0.2, 0.2, 0, [0, 0, -Math.PI / 2]), ...steam);
+    mug.userData.tick = (s) => steam.forEach((wisp, i) => { wisp.position.y = ((s * 0.15 + i * 0.5) % 1) * 0.12; });
+    return mug;
+  },
+  lavender() {
+    const pot = group(mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.34, 28), 'crust', 0, 0.17, 0), mesh(new THREE.TorusGeometry(0.22, 0.05, 10, 28), 'blush', 0, 0.34, 0, [Math.PI / 2, 0, 0]));
+    for (const [lean, turn] of [[0, 0], [0.3, 0.4], [0.32, 2.4], [0.28, 4.3]]) {
+      const sprig = group(pill(0.015, 0.5, 'leaf', 0, 0.25, 0));
+      for (let i = 0; i < 6; i++) sprig.add(mesh(blob(0.045, 0.06, 0.045), 'violet', (i % 2 ? 0.03 : -0.03), 0.38 + i * 0.07, 0));
+      sprig.position.y = 0.3;
+      sprig.rotation.set(lean, turn, 0, 'YXZ');
+      pot.add(sprig);
+    }
+    pot.userData.tick = (s) => pot.children.slice(2).forEach((sprig, i) => { sprig.rotation.z = Math.sin(s * 0.9 + i) * 0.04; });
+    return pot;
+  },
+};
+
+// Things that hang above and behind the pup.
+const OVERHEAD = {
+  garland() {
+    const { string, along } = swag(1.7, 2.75, -1);
+    const stars = along(5).map((p, i) => {
+      const star = mesh(starShape(0.17), 'lemon', p.x, p.y - 0.22, p.z);
+      star.geometry.center();
+      return group(line([[p.x, p.y, p.z], [p.x, p.y - 0.12, p.z]], 0.008, 'dusk'), star);
+    });
+    const hung = group(string, ...stars);
+    hung.userData.tick = (s) => stars.forEach((star, i) => { star.children[1].rotation.y = Math.sin(s * 0.8 + i * 1.3) * 0.5; });
+    return hung;
+  },
+  mobile() {
+    const arms = group(pill(0.02, 1.5, 'dusk', 0, 0, 0, [0, 0, Math.PI / 2]));
+    const hang = (x, z, drop, thing) => {
+      arms.add(line([[x, 0, z], [x, -drop, z]], 0.008, 'dusk'));
+      thing.position.set(x, -drop - 0.12, z);
+      arms.add(thing);
+    };
+    const cloud = () => group(mesh(blob(0.22, 0.12, 0.12), 'white'), ball(0.12, 'white', -0.08, 0.07, 0), ball(0.09, 'white', 0.09, 0.06, 0));
+    const moon = new THREE.Shape();
+    moon.absarc(0, 0, 0.18, Math.PI * 0.35, Math.PI * 1.65, false);
+    moon.absarc(0.1, 0, 0.14, Math.PI * 1.45, Math.PI * 0.55, true);
+    hang(-0.75, 0, 0.35, cloud());
+    hang(0.75, 0, 0.35, cloud());
+    hang(0, 0, 0.55, mesh(new THREE.ExtrudeGeometry(moon, { depth: 0.06, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), glow('lemon', 0.3)));
+    arms.position.set(0, 3.85, -0.2);
+    const mobile = group(line([[0, 3.85, -0.2], [0, 5, -0.2]], 0.01, 'dusk'), arms);
+    mobile.userData.tick = (s) => { arms.rotation.y = s * 0.25; };
+    return mobile;
+  },
+  fairylights() {
+    const { string, along } = swag(1.8, 2.85, -0.9);
+    const hues = ['lemon', 'berry', 'mint', 'sky'];
+    const bulbs = along(9).map((p, i) => mesh(blob(0.075, 0.11, 0.075), glow(hues[i % 4], 0.8), p.x, p.y - 0.08, p.z));
+    const lights = group(string, ...bulbs);
+    lights.userData.tick = (s) => bulbs.forEach((bulb, i) => { bulb.material.emissiveIntensity = 0.5 + 0.5 * Math.sin(s * 2 + i * 1.7) ** 2; });
+    return lights;
+  },
+};
+
 function discard(object) {
   object.traverse((node) => node.geometry?.dispose());
   object.removeFromParent();
@@ -308,12 +400,13 @@ export async function makeStage(kind) {
       z.scale.setScalar(0.18 + t * 0.2);
       z.material.opacity = Math.sin(Math.PI * t);
     });
+    for (const { object } of Object.values(worn)) object.userData.tick?.(s);
     renderer.render(scene, camera);
   }
   const still = () => draw(0);
   // Step back far enough to fit whatever the pup is wearing.
   function frame() {
-    const top = animal.position.y + (worn.hat ? 3.6 : 2.8);
+    const top = animal.position.y + (worn.overhead ? 3.9 : worn.hat ? 3.6 : 2.8);
     const middle = top / 2 - 0.1;
     const distance = Math.max(top * 2.35, worn.bed ? 11.6 : 8.6);
     camera.position.set(0, middle + distance * 0.17, distance);
@@ -341,11 +434,11 @@ export async function makeStage(kind) {
 
   return {
     canvas,
-    update({ awake, hat, blanket: cover, bed, label }) {
+    update({ awake, hat, blanket: cover, bed, bedside, overhead, label }) {
       canvas.setAttribute('aria-label', label);
       asleep = !awake;
       pup.dozing.visible = !awake;
-      const next = { hat, cover, bed };
+      const next = { hat, cover, bed, bedside, overhead };
       for (const [slot, id] of Object.entries(next)) {
         if (worn[slot]?.id === id) continue;
         if (worn[slot]) discard(worn[slot].object);
@@ -361,6 +454,12 @@ export async function makeStage(kind) {
         } else if (slot === 'cover') {
           object = blanket(id, pup.blanket);
           pup.body.add(object);
+        } else if (slot === 'bedside') {
+          object = BEDSIDE[id]();
+          turntable.add(object);
+        } else if (slot === 'overhead') {
+          object = OVERHEAD[id]();
+          animal.add(object);
         } else {
           const made = BEDS[id]();
           object = made.bed;
@@ -369,6 +468,8 @@ export async function makeStage(kind) {
         }
         worn[slot] = { id, object };
       }
+      // Bedside things stand just clear of the bed, or of the pup if there's no bed.
+      worn.bedside?.object.position.set(worn.bed ? 1.95 : 1.1, 0, 0.75);
       frame();
       still();
     },

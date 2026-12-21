@@ -23,4 +23,34 @@
 <g id="cloud" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"><path d="M32 192Q8 190 13 170Q18 152 38 157Q46 145 64 153Q80 143 98 153Q116 143 134 153Q152 143 170 153Q190 145 202 157Q226 152 230 171Q233 192 210 192Z" fill="#fff"/><path d="M44 176q10 7 20 0M112 178q10 7 20 0M180 176q10 7 20 0" fill="none" stroke="#C4DDF3" stroke-linecap="round"/></g>
 <g id="teacup" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"><path d="M208 158q32-6 26 16q-8 18-34 11" fill="none" stroke-width="12"/><path d="M208 158q32-6 26 16q-8 18-34 11" fill="none" stroke="#BCD9F5" stroke-width="5"/><ellipse cx="124" cy="205" rx="82" ry="7" fill="#fff"/><path d="M34 148H214Q210 198 160 203H88Q38 198 34 148Z" fill="#DCEcFB"/><path d="M35 158H213" stroke="#fff" stroke-width="6"/><path d="M34 148H214" stroke-linecap="round"/><g fill="#F7A9B9" stroke="none"><path id="w-heart" d="M80 186q-13-9-7-15q5-3 7 3q2-6 7-3q6 6-7 15Z"/><use href="#w-heart" x="44"/><use href="#w-heart" x="88"/></g></g>
 <g id="moon" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"><path d="M14 126Q40 158 124 158Q206 158 236 126Q232 208 124 210Q18 208 14 126Z" fill="#FBE38E"/><g fill="#F3D06A" stroke="none"><circle cx="70" cy="182" r="9"/><circle cx="128" cy="191" r="6"/><circle cx="180" cy="178" r="11"/></g></g>
+<g id="nightlight" stroke="#4B4160" stroke-width="4" stroke-linejoin="round">
+  <circle cx="220" cy="166" r="30" fill="#FCEBAA" opacity=".45" stroke="none"/>
+  <path d="M213 178H227L229 206H211Z" fill="#FFF4E3"/>
+  <path d="M196 180Q196 150 220 150Q244 150 244 180Z" fill="#F3879B"/>
+  <g fill="#fff" stroke="none"><circle cx="210" cy="166" r="4"/><circle cx="226" cy="160" r="3.5"/><circle cx="234" cy="172" r="3"/></g>
+</g>
+<g id="milk" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M232 180q14 0 12 11q-2 9-12 8" fill="none"/>
+  <path d="M200 170H234V198Q234 206 226 206H208Q200 206 200 198Z" fill="#BCD9F5"/>
+  <ellipse cx="217" cy="170" rx="17" ry="4" fill="#FFF4E3"/>
+  <path d="M210 160q-5-7 0-13q5-6 0-13M224 158q-5-7 0-13" fill="none" stroke="#C4DDF3"/>
+</g>
+<g id="lavender" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M206 158L212 150M220 158V140M234 158L228 148" stroke="#7DBB9C" fill="none"/>
+  <g fill="#B3A2DA" stroke-width="3"><ellipse cx="211" cy="146" rx="4" ry="8" transform="rotate(30 211 146)"/><ellipse cx="220" cy="136" rx="4" ry="9"/><ellipse cx="229" cy="144" rx="4" ry="8" transform="rotate(-30 229 144)"/></g>
+  <path d="M202 172H238L233 206H207Z" fill="#E79AAB"/><path d="M199 164H241V174H199Z" fill="#F7C6D0"/>
+</g>
+<g id="garland" stroke="#4B4160" stroke-width="3" stroke-linejoin="round">
+  <path d="M14 6Q125 62 236 6" fill="none"/>
+  <g fill="#FBE38E"><use href="#w-star" x="46" y="34" transform="scale(1)"/><use href="#w-star" x="86" y="46"/><use href="#w-star" x="125" y="50"/><use href="#w-star" x="164" y="46"/><use href="#w-star" x="204" y="34"/></g>
+</g>
+<g id="mobile" stroke="#4B4160" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M125 -4V8M80 8H170M80 8V26M125 8V36M170 8V26" fill="none"/>
+  <path d="M68 34q0-10 12-9q4-6 11 0q10-1 9 9Z" fill="#fff"/><path d="M158 34q0-10 12-9q4-6 11 0q10-1 9 9Z" fill="#fff"/>
+  <path d="M132 38a12 12 0 1 1-8-12a9 9 0 0 0 8 12Z" fill="#FBE38E"/>
+</g>
+<g id="fairylights" stroke="#4B4160" stroke-width="3" stroke-linejoin="round">
+  <path d="M10 4Q125 70 240 4" fill="none" stroke-width="2.5"/>
+  <g stroke-width="2.5"><circle cx="38" cy="22" r="6" fill="#FBE38E"/><circle cx="70" cy="36" r="6" fill="#F3879B"/><circle cx="104" cy="43" r="6" fill="#BFE6D3"/><circle cx="146" cy="43" r="6" fill="#BCD9F5"/><circle cx="180" cy="36" r="6" fill="#FBE38E"/><circle cx="212" cy="22" r="6" fill="#F3879B"/></g>
+</g>
 </defs></svg>
