@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs>
+<path id="w-star" d="M0-9L2.6-3.2 9-2.6 4.2 1.7 5.6 8 0 4.7-5.6 8-4.2 1.7-9-2.6-2.6-3.2Z"/>
+<path id="w-drape" d="M116 84Q122 66 165 66Q212 66 222 88L226 142Q219 152 211 143Q203 153 194 143Q185 153 176 143Q167 153 158 143Q149 153 140 143Q131 152 122 143Q112 118 116 84Z"/>
+<clipPath id="w-cone"><path d="M58 64Q70 22 112 24Q140 28 146 52Q128 40 112 64Z"/></clipPath>
+<pattern id="w-gingham" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0H20V20H0Z" fill="#F4FCF8"/><path d="M0 0H10V20H0ZM0 0H20V10H0Z" fill="#8FD0B2" fill-opacity=".5"/><path d="M0 0H10V10H0Z" fill="#8FD0B2" fill-opacity=".6"/></pattern>
+<pattern id="w-patch" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M0 0H22V22H0Z" fill="#F7C6D0"/><path d="M22 0H44V22H22Z" fill="#FBE38E"/><path d="M0 22H22V44H0Z" fill="#BFE6D3"/><path d="M22 22H44V44H22Z" fill="#BCD9F5"/><path d="M0 0H44M0 22H44M0 0V44M22 0V44" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/></pattern>
+<g id="w-daisy" stroke="#4B4160" stroke-width="2"><g fill="#fff"><circle cy="-6" r="4.5"/><circle cx="6" cy="-1" r="4.5"/><circle cx="4" cy="6" r="4.5"/><circle cx="-4" cy="6" r="4.5"/><circle cx="-6" cy="-1" r="4.5"/></g><circle cy="1" r="4" fill="#FBE38E"/></g>
+<g id="nightcap" stroke="#4B4160" stroke-width="4" stroke-linejoin="round">
+  <path d="M58 64Q70 22 112 24Q140 28 146 52Q128 40 112 64Z" fill="#BFE6D3"/>
+  <path clip-path="url(#w-cone)" d="M78 20L92 70M100 14L112 66M122 14L128 60" stroke="#fff" stroke-width="8" fill="none"/>
+  <path d="M58 64Q70 22 112 24Q140 28 146 52Q128 40 112 64Z" fill="none"/>
+  <circle cx="147" cy="57" r="8" fill="#FBE38E"/><rect x="51" y="59" width="68" height="13" rx="6.5" fill="#fff"/>
+</g>
+<g id="daisies"><path d="M50 76Q85 52 120 76" fill="none" stroke="#7DBB9C" stroke-width="5" stroke-linecap="round"/><use href="#w-daisy" x="52" y="74"/><use href="#w-daisy" x="68" y="65"/><use href="#w-daisy" x="85" y="62"/><use href="#w-daisy" x="102" y="65"/><use href="#w-daisy" x="118" y="74"/></g>
+<g id="beret" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M48 62Q42 36 86 34Q130 36 124 60Q106 71 86 69Q62 71 48 62Z" fill="#F3879B"/>
+  <path d="M86 34q-4-8 2-13" fill="none"/><path d="M86 40l-8 5-3-6-11-1 8-6q14-6 28 0l8 6-11 1-3 6Z" fill="#9BD5B7" stroke-width="3"/>
+  <g fill="#FBE38E" stroke="none"><ellipse cx="62" cy="55" rx="2" ry="3"/><ellipse cx="78" cy="58" rx="2" ry="3"/><ellipse cx="95" cy="56" rx="2" ry="3"/><ellipse cx="111" cy="54" rx="2" ry="3"/></g>
+</g>
+<g id="gingham"><use href="#w-drape" fill="url(#w-gingham)" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"/></g>
+<g id="patchwork"><use href="#w-drape" fill="url(#w-patch)" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"/></g>
+<g id="starry"><use href="#w-drape" fill="#93A5DE" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"/><g fill="#FBE38E"><use href="#w-star" x="138" y="92"/><use href="#w-star" x="172" y="84"/><use href="#w-star" x="205" y="98"/><use href="#w-star" x="156" y="121"/><use href="#w-star" x="192" y="127"/></g></g>
+<g id="cloud" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"><path d="M32 192Q8 190 13 170Q18 152 38 157Q46 145 64 153Q80 143 98 153Q116 143 134 153Q152 143 170 153Q190 145 202 157Q226 152 230 171Q233 192 210 192Z" fill="#fff"/><path d="M44 176q10 7 20 0M112 178q10 7 20 0M180 176q10 7 20 0" fill="none" stroke="#C4DDF3" stroke-linecap="round"/></g>
+<g id="teacup" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"><path d="M208 158q32-6 26 16q-8 18-34 11" fill="none" stroke-width="12"/><path d="M208 158q32-6 26 16q-8 18-34 11" fill="none" stroke="#BCD9F5" stroke-width="5"/><ellipse cx="124" cy="205" rx="82" ry="7" fill="#fff"/><path d="M34 148H214Q210 198 160 203H88Q38 198 34 148Z" fill="#DCEcFB"/><path d="M35 158H213" stroke="#fff" stroke-width="6"/><path d="M34 148H214" stroke-linecap="round"/><g fill="#F7A9B9" stroke="none"><path id="w-heart" d="M80 186q-13-9-7-15q5-3 7 3q2-6 7-3q6 6-7 15Z"/><use href="#w-heart" x="44"/><use href="#w-heart" x="88"/></g></g>
+<g id="moon" stroke="#4B4160" stroke-width="4" stroke-linejoin="round"><path d="M14 126Q40 158 124 158Q206 158 236 126Q232 208 124 210Q18 208 14 126Z" fill="#FBE38E"/><g fill="#F3D06A" stroke="none"><circle cx="70" cy="182" r="9"/><circle cx="128" cy="191" r="6"/><circle cx="180" cy="178" r="11"/></g></g>
+</defs></svg>

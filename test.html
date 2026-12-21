@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Sleep maths checks</title><pre id="out">Running</pre>
+<script type="module">
+import { addDays, dayMinutes, formatMinutes, nightMinutes, problemWith, starsFor, totalStars } from './js/sleep.js';
+const e = (user, bed, wake, nap = 0, date = '2026-01-10') => ({ user, date, bed, wake, nap, note: '' });
+const bad = (entry) => Boolean(problemWith(entry, '2026-01-10'));
+const checks = [
+  ['crosses midnight', nightMinutes(e('a', '23:30', '07:15')), 465],
+  ['starts after midnight', nightMinutes(e('a', '00:30', '07:00')), 390],
+  ['6.5 hours is 6 stars', starsFor(e('a', '00:30', '07:00')), 6],
+  ['nap only', starsFor(e('a', null, null, 90)), 1],
+  ['nap tops up the night', dayMinutes(e('a', '23:00', '06:30', 30)), 480],
+  ['cap at 9', starsFor(e('a', '22:00', '08:00', 60)), 9],
+  ['bonus when both reach 7', totalStars([e('a', '23:00', '06:00'), e('b', '23:00', '06:00')]), 17],
+  ['no bonus just under 7', totalStars([e('a', '23:00', '06:00'), e('b', '23:00', '05:59')]), 13],
+  ['no bonus for one person', totalStars([e('a', '23:00', '07:00')]), 8],
+  ['no bonus across dates', totalStars([e('a', '23:00', '06:00'), e('b', '23:00', '06:00', 0, '2026-01-09')]), 14],
+  ['14 hours is allowed', bad(e('a', '20:00', '10:00')), false],
+  ['over 14 hours is not', bad(e('a', '20:00', '10:01')), true],
+  ['same times', bad(e('a', '23:00', '23:00')), true],
+  ['one time missing', bad(e('a', '23:00', null)), true],
+  ['nothing entered', bad(e('a', null, null)), true],
+  ['future date', bad(e('a', '23:00', '07:00', 0, '2026-01-11')), true],
+  ['short nap reads well', formatMinutes(45), '45 min'],
+  ['dates cross a year', addDays('2026-01-01', -1), '2025-12-31'],
+];
+const failed = checks.filter(([, got, want]) => got !== want);
+document.getElementById('out').textContent = failed.length
+  ? failed.map(([name, got, want]) => `FAILED ${name}: got ${got}, wanted ${want}`).join('\n')
+  : `All ${checks.length} checks passed`;
+</script></html>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs>
+<g id="mood-face" fill="var(--pup)" stroke="#4B4160" stroke-width="2.6" stroke-linejoin="round"><path d="M10 34Q9 13 32 12Q55 13 54 34Q53 54 32 54Q11 54 10 34Z"/><path d="M17 17Q5 9 4 20Q4 29 11 30ZM47 17Q59 9 60 20Q60 29 53 30Z"/><ellipse cx="32" cy="38" rx="3.2" ry="2.3" fill="#4B4160" stroke="none"/></g>
+<g id="mood-1" fill="none" stroke="#4B4160" stroke-width="2.6" stroke-linecap="round"><use href="#mood-face"/><path d="M19 28l6 5M25 28l-6 5M39 28l6 5M45 28l-6 5M27 47q5-5 10 0"/></g>
+<g id="mood-2" fill="none" stroke="#4B4160" stroke-width="2.6" stroke-linecap="round"><use href="#mood-face"/><path d="M18 30h8M38 30h8"/><ellipse cx="32" cy="46" rx="3" ry="3.6" fill="#4B4160"/></g>
+<g id="mood-3" fill="none" stroke="#4B4160" stroke-width="2.6" stroke-linecap="round"><use href="#mood-face"/><path d="M26 44q6 6 12 0"/><g fill="#4B4160" stroke="none"><circle cx="22" cy="30" r="3"/><circle cx="42" cy="30" r="3"/></g></g>
+<g id="mood-4" fill="none" stroke="#4B4160" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><use href="#mood-face"/><path d="M25 43h14q-1 8-7 8t-7-8Z" fill="#F3879B"/><path d="M18 31q4-6 8 0M38 31q4-6 8 0"/><g fill="#FBE38E" stroke-width="1.6"><path d="M55 2l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="M8 48l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500Z"/></g></g>
+</defs></svg>

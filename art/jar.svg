@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs>
+<path id="star" d="M0-11L3.200-4 11-3.200 5.200 2.100 6.800 9.700 0 5.800-6.800 9.700-5.200 2.100-11-3.200-3.200-4Z" fill="#FBE38E" stroke="#4B4160" stroke-width="2.4" stroke-linejoin="round"/>
+<path id="jar-back" d="M28 34Q12 42 12 60V126Q12 142 28 142H92Q108 142 108 126V60Q108 42 92 34Z" fill="#EEF6FD"/>
+<g id="jar-front" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M28 34Q12 42 12 60V126Q12 142 28 142H92Q108 142 108 126V60Q108 42 92 34Z" fill="none"/><rect x="24" y="16" width="72" height="18" rx="7" fill="#BFE6D3"/></g>
+</defs></svg>

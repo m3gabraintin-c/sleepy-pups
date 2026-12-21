@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs>
+<g id="biscuit-body" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#F7C6D0">
+  <path d="M208 100q18-14 16 4q-2 14-16 12z"/>
+  <rect x="76" y="140" width="24" height="25" rx="10"/><rect x="106" y="140" width="24" height="25" rx="10"/>
+  <rect x="160" y="140" width="24" height="25" rx="10"/><rect x="186" y="140" width="24" height="25" rx="10"/>
+  <path d="M78 156H196Q212 156 212 140V114Q224 78 188 76H110Q76 78 70 110L66 142Q66 156 78 156Z"/>
+  <path d="M90 153Q145 130 202 153Z" fill="#FFF4E3" stroke="none"/>
+  <path d="M142 88l8 10M162 88l8 10M182 88l8 10" stroke="#E79AAB" fill="none"/>
+</g>
+<g id="biscuit-head" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#F7C6D0">
+  <path d="M43 104Q40 66 85 64Q130 66 127 104Q126 140 85 140Q44 140 43 104Z"/>
+  <path d="M54 74Q34 58 28 74Q24 92 44 96Z" fill="#EFA4B5"/><path d="M116 74Q136 58 142 74Q146 92 126 96Z" fill="#EFA4B5"/>
+  <ellipse cx="85" cy="119" rx="22" ry="15" fill="#FFF4E3" stroke="none"/>
+  <g fill="#F08FA5" stroke="none" opacity=".7"><ellipse cx="55" cy="114" rx="7" ry="5"/><ellipse cx="115" cy="114" rx="7" ry="5"/></g>
+  <ellipse cx="85" cy="111" rx="5" ry="3.5" fill="#4B4160"/>
+  <path d="M77 119q4 5 8 0q4 5 8 0" fill="none" stroke-width="3"/>
+</g>
+<g id="biscuit-awake"><g fill="#4B4160"><circle cx="65" cy="99" r="5"/><circle cx="105" cy="99" r="5"/></g><g fill="#fff"><circle cx="67" cy="97" r="1.7"/><circle cx="107" cy="97" r="1.7"/></g></g>
+<path id="biscuit-asleep" d="M58 99q7 6 14 0M98 99q7 6 14 0" fill="none" stroke="#4B4160" stroke-width="3.5" stroke-linecap="round"/>
+</defs></svg>

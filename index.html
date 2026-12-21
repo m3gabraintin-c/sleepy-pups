@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EEF6FD">
+  <title>Two sleepy pups</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="drawings" aria-hidden="true"></div>
+  <main>
+    <header>
+      <h1>Two sleepy pups</h1>
+      <p id="hello" role="status">Waking the pups...</p>
+      <div id="pups"></div>
+    </header>
+
+    <form id="login" class="card" hidden>
+      <label class="field stacked">Email <input type="email" id="email" autocomplete="username" required></label>
+      <label class="field stacked">Password <input type="password" id="password" autocomplete="current-password" required></label>
+      <button id="log-in" class="main">Log in</button>
+      <p id="login-status" role="alert"></p>
+    </form>
+
+    <div id="app" hidden>
+    <form id="log" class="card" novalidate>
+      <h2>How did you sleep?</h2>
+      <label class="field">Morning of <input type="date" id="date" required></label>
+      <div id="times">
+        <label class="field">Went to bed <input type="time" id="bed"></label>
+        <label class="field">Woke up <input type="time" id="wake"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="nap-only"> Just a nap, no night sleep</label>
+      <label class="field">Nap time <output id="nap-value" for="nap">None</output>
+        <input type="range" id="nap" min="0" max="180" step="15" value="0"></label>
+      <fieldset class="plain"><legend>How rested do you feel?</legend><div id="moods"></div></fieldset>
+      <label class="field">A little note <span class="small" id="note-left">200 left</span>
+        <textarea id="note" rows="2" maxlength="200" placeholder="Dreams, snores, stolen blankets"></textarea></label>
+      <p id="total"></p>
+      <button id="save" class="main">Tuck it in</button>
+      <p id="status" role="status"></p>
+    </form>
+
+    <section class="card jar-card" aria-labelledby="jar-title">
+      <div id="jar"></div>
+      <div><h2 id="jar-title">Our star jar</h2><p id="star-count"></p><p id="star-next"></p>
+        <p class="small">1 star per full hour, up to 9 a day each. 3 extra when you both get 7 hours.</p></div>
+    </section>
+
+    <section class="card" aria-labelledby="calendar-title">
+      <div class="row"><h2 id="calendar-title">Our sleep</h2>
+        <div class="tabs"><button type="button" id="show-week">Week</button><button type="button" id="show-month">Month</button></div></div>
+      <div class="row"><button type="button" class="arrow" id="earlier" aria-label="Earlier">&lsaquo;</button><p id="range" aria-live="polite"></p><button type="button" class="arrow" id="later" aria-label="Later">&rsaquo;</button></div>
+      <div id="calendar"></div>
+      <p id="legend" class="small"></p>
+      <div id="day"></div>
+    </section>
+
+    <section class="card" aria-labelledby="wardrobe-title">
+      <h2 id="wardrobe-title">Wardrobe</h2>
+      <p id="wardrobe-hint" class="small"></p>
+      <div id="wardrobe"></div>
+    </section>
+
+    </div>
+    <footer class="small"><button type="button" id="log-out" class="quiet" hidden>Log out</button></footer>
+  </main>
+</body>
+</html>
