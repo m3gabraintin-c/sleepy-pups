@@ -217,7 +217,7 @@ function move(direction) {
 async function loadStages() {
   try {
     const { makeStage } = await import('./pups3d.js');
-    stages = Object.fromEntries(data.profiles.map((p) => [p.id, makeStage(p.pup)]));
+    stages = Object.fromEntries(await Promise.all(data.profiles.map(async (p) => [p.id, await makeStage(p.pup)])));
     drawPups(totalStars(data.entries));
   } catch (error) {
     console.warn('Showing flat pups instead of 3D ones.', error);

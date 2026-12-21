@@ -1,4 +1,4 @@
-// Biscuit and Plum in 3D, built from simple shapes. Forward is +z, the ground is y = 0.
+// Biscuit and Plum in 3D: sculpted pups, with hats, blankets and beds built from simple shapes. Forward is +z, the ground is y = 0.
 import * as THREE from 'three';
 
 const COLOR = {
@@ -35,9 +35,6 @@ function blob(rx, ry, rz, p = 2, cut = 1) {
   }
   return geometry;
 }
-// How far forward a blob's surface is at (x, y), for placing faces on it.
-const front = ([rx, ry, rz, p], x, y) => rz * Math.max(0, 1 - Math.abs(x / rx) ** p - Math.abs(y / ry) ** p) ** (1 / p);
-
 const ball = (r, material, ...rest) => mesh(blob(r, r, r), material, ...rest);
 const pill = (r, length, material, ...rest) => mesh(new THREE.CapsuleGeometry(r, length, 8, 20), material, ...rest);
 const line = (points, r, material) =>
@@ -63,71 +60,71 @@ function taper(points, radius, colorAt) {
   return mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
 }
 
-function face(shape, { eyeX, eyeY, cheekX, cheekY }) {
-  const awake = new THREE.Group();
-  const asleep = new THREE.Group();
-  const parts = group(awake, asleep);
-  for (const side of [-1, 1]) {
-    const x = side * eyeX;
-    const z = front(shape, x, eyeY);
-    awake.add(mesh(blob(0.085, 0.1, 0.05), 'dusk', x, eyeY, z), ball(0.028, 'white', x + 0.03, eyeY + 0.04, z + 0.045));
-    asleep.add(line([-0.12, -0.06, 0, 0.06, 0.12].map((dx) => {
-      const y = eyeY - 0.06 + (dx / 0.12) ** 2 * 0.06;
-      return [x + dx, y, front(shape, x + dx, y) + 0.01];
-    }), 0.022, 'dusk'));
-    const cx = side * cheekX;
-    parts.add(mesh(blob(0.12, 0.08, 0.03), 'cheek', cx, cheekY, front(shape, cx, cheekY) - 0.005, [0, side * 0.5, 0]));
-  }
-  return { parts, awake, asleep };
-}
+// The pups are sculpts baked by tools/bake_pups.py: a body and a head, coloured per vertex.
+// head is the neck the head nods around; hat sits on the crown; blanket is a dome over the body.
+const SCULPTS = {
+  biscuit: { head: [0, 1.55, 0], hat: [0, 2.46, -0.35], hatSize: 1, turn: -0.55,
+    blanket: { size: [0.78, 1.0, 0.72, 2.6], at: [0, 0.22, -0.15] } },
+  plum: { head: [0, 0.95, 0], hat: [0.2, 2.06, -0.05], hatSize: 1.05, turn: -0.25,
+    blanket: { size: [1.05, 0.82, 0.86, 2.4], at: [0, 0.02, 0.02] } },
+};
 
-function biscuit() {
-  const legs = [[-0.45, 0.45], [0.45, 0.45], [-0.45, -1.15], [0.45, -1.15]].map(([x, z]) => pill(0.21, 0.2, 'blush', x, 0.31, z));
-  const slashes = [-0.35, -0.75, -1.15].map((z) => pill(0.045, 0.5, 'crust', 0, 1.67, z, [0, 0.35, Math.PI / 2]));
-  const body = group(
-    mesh(blob(0.8, 0.66, 1.25, 3.6), 'blush', 0, 1.02, -0.4), mesh(blob(0.68, 0.4, 1.1, 3.4), 'cream', 0, 0.72, -0.4),
-    ball(0.17, 'blush', 0, 1.3, -1.7), ...legs, ...slashes);
-
-  const shape = [0.92, 0.78, 0.72, 2.7];
-  const looks = face(shape, { eyeX: 0.36, eyeY: 0.1, cheekX: 0.6, cheekY: -0.16 });
-  const muzzle = [0.36, 0.25, 0.2, 2.2];
-  const mz = front(shape, 0, -0.24) - 0.06;
-  const head = group(mesh(blob(...shape), 'blush'), looks.parts,
-    mesh(blob(...muzzle), 'cream', 0, -0.24, mz), mesh(blob(0.1, 0.07, 0.06), 'dusk', 0, -0.12, mz + 0.18),
-    line([[-0.13, -0.25], [-0.07, -0.3], [0, -0.25], [0.07, -0.3], [0.13, -0.25]].map(([x, y]) => [x, y, mz + front(muzzle, x, y + 0.24) + 0.005]), 0.018, 'dusk'));
-  for (const side of [-1, 1]) {
-    head.add(mesh(blob(0.27, 0.32, 0.13, 2.3), 'rose', side * 0.88, 0.5, -0.02, [0, side * 0.25, side * -0.75]));
-  }
-  head.position.set(0, 1.72, 0.95);
-  return { body, head, looks, hatY: 0.64, turn: -0.6, blanket: { size: [0.9, 0.8, 1.02, 3.6], at: [0, 0.99, -0.62] } };
-}
-
-function plum() {
-  const body = new THREE.Group();
-  const segments = [0.62, 0.7, 0.74, 0.72, 0.62, 0.48, 0.34];
-  segments.forEach((r, i) => {
-    const angle = 2.2 + i * 0.68;
-    body.add(mesh(blob(r * 0.72, r * 0.9, r, 2.2), i === 6 ? 'pale' : 'lilac',
-      0.5 + Math.cos(angle) * 0.95, r * 0.9, -0.55 + Math.sin(angle) * 0.95, [0, Math.PI / 2 - angle + Math.PI / 2, 0]));
+function readSculpt(buffer) {
+  const view = new DataView(buffer);
+  if (new TextDecoder().decode(buffer.slice(0, 4)) !== 'PUP1') throw new Error('Not a pup model');
+  let at = 8;
+  return Array.from({ length: view.getUint32(4, true) }, () => {
+    const vertices = view.getUint32(at, true);
+    const indices = view.getUint32(at + 4, true);
+    at += 8;
+    const position = Float32Array.from(new Int16Array(buffer, at, vertices * 3), (n) => n / 4000);
+    at += vertices * 6;
+    const color = new THREE.Color();
+    const colors = new Float32Array(vertices * 3);
+    new Uint8Array(buffer, at, vertices * 3).forEach((n, i) => { colors[i] = n / 255; });
+    for (let i = 0; i < vertices; i++) colors.set(color.setRGB(...colors.subarray(i * 3, i * 3 + 3), THREE.SRGBColorSpace).toArray(), i * 3);
+    at += vertices * 3;
+    at += at % 2;
+    const index = new Uint16Array(buffer, at, indices).slice();
+    at = (at + indices * 2 + 3) & ~3;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setIndex(new THREE.BufferAttribute(index, 1));
+    geometry.computeVertexNormals();
+    return geometry;
   });
-  for (const x of [-0.5, 0.12]) body.add(mesh(blob(0.2, 0.16, 0.32, 2.2), 'lilac', x, 0.16, 0.95));
-  const scarf = mesh(new THREE.TorusGeometry(0.5, 0.15, 16, 40), 'mint', -0.18, 0.78, 0.38, [Math.PI / 2 - 0.25, 0, 0]);
-  body.add(scarf, mesh(blob(0.13, 0.32, 0.06, 3), 'mint', 0.28, 0.5, 0.92, [-0.2, 0, 0.35]));
+}
 
-  const shape = [0.82, 0.74, 0.7, 2.2];
-  const looks = face(shape, { eyeX: 0.32, eyeY: -0.02, cheekX: 0.5, cheekY: -0.24 });
-  const nz = front(shape, 0, -0.18);
-  const head = group(mesh(blob(...shape), 'lilac'), looks.parts, mesh(blob(0.1, 0.07, 0.06), 'dusk', 0, -0.18, nz),
-    line([[-0.12, -0.3], [0, -0.36], [0.12, -0.3]].map(([x, y]) => [x, y, front(shape, x, y) + 0.005]), 0.018, 'dusk'));
-  for (const [x, y, r] of [[-0.52, 0.36, 0.2], [-0.28, 0.34, 0.23], [0, 0.32, 0.24], [0.28, 0.34, 0.23], [0.52, 0.36, 0.2], [-0.3, 0.6, 0.26], [0.05, 0.64, 0.28], [0.36, 0.56, 0.25]]) {
-    head.add(mesh(blob(r, r * 1.15, r * 0.8), 'pale', x, y, front(shape, x, y) - 0.09));
-  }
-  for (const side of [-1, 1]) {
-    head.add(taper([[side * 0.55, 0.45, 0], [side * 0.92, 0.25, 0.02], [side * 0.98, -0.2, 0.06], [side * 0.9, -0.55, 0.08], [side * 1.02, -0.8, 0.1]],
-      (t) => 0.27 * Math.sin(Math.PI * (0.12 + t * 0.88)) ** 0.5, () => 'violet'));
-  }
-  head.position.set(-0.18, 1.45, 0.5);
-  return { body, head, looks, hatY: 0.64, turn: -0.2, blanket: { size: [1.35, 1.42, 1.0, 2.5], at: [0.55, 0.08, -0.72] } };
+const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+
+async function sculpt(kind) {
+  const response = await fetch(`models/${kind}.bin`);
+  if (!response.ok) throw new Error(`models/${kind}.bin: ${response.status}`);
+  const [bodyShape, headShape] = readSculpt(await response.arrayBuffer());
+  const { head: neck, hat, hatSize, turn, blanket } = SCULPTS[kind];
+  headShape.translate(-neck[0], -neck[1], -neck[2]);
+  const body = group(mesh(bodyShape, skin));
+  const head = group(mesh(headShape, skin));
+  head.position.set(...neck);
+  const crown = new THREE.Vector3(...hat).sub(head.position);
+  return { body, head, crown, hatSize, turn, blanket, dozing: snores() };
+}
+
+// Little z's that float up while a pup sleeps.
+function snores() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const c = canvas.getContext('2d');
+  c.fillStyle = COLOR.dusk;
+  c.font = 'bold 52px system-ui, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('z', 32, 34);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const zs = [0, 1, 2].map(() => new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
+  return group(...zs);
 }
 
 const fabrics = {};
@@ -266,7 +263,8 @@ function discard(object) {
 }
 
 // One pup on its own see-through canvas. Drag to turn it.
-export function makeStage(kind) {
+export async function makeStage(kind) {
+  const pup = await sculpt(kind);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -288,8 +286,9 @@ export function makeStage(kind) {
   const ground = mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ color: COLOR.dusk, opacity: 0.16 }), 0, 0, 0, [-Math.PI / 2, 0, 0]);
   scene.add(sun, ground);
 
-  const pup = kind === 'biscuit' ? biscuit() : plum();
   const animal = group(pup.body, pup.head);
+  pup.dozing.position.copy(pup.crown).add(pup.head.position).add(new THREE.Vector3(0.75, -0.2, 0.4));
+  animal.add(pup.dozing);
   const turntable = group(animal);
   turntable.rotation.y = pup.turn;
   scene.add(turntable);
@@ -301,9 +300,14 @@ export function makeStage(kind) {
     const s = ms / 1000;
     const breath = asleep ? Math.sin(s * 1.6) : 0;
     pup.body.scale.y = 1 + breath * 0.015;
-    pup.head.position.y = headY + breath * 0.02 - (asleep ? 0.1 : 0);
-    pup.head.rotation.set(asleep ? 0.12 : 0, 0, asleep ? 0 : Math.sin(s * 1.3) * 0.06);
-    pup.looks.awake.scale.y = !asleep && s % 4 > 3.88 ? 0.1 : 1; // blink
+    pup.head.position.y = headY + breath * 0.012;
+    pup.head.rotation.set(asleep ? 0.05 : 0, 0, asleep ? 0 : Math.sin(s * 1.3) * 0.05);
+    pup.dozing.children.forEach((z, i) => { // each z drifts up and fades, one after another
+      const t = (s / 3 + i / 3) % 1;
+      z.position.set(t * 0.35, t * 0.9, 0);
+      z.scale.setScalar(0.18 + t * 0.2);
+      z.material.opacity = Math.sin(Math.PI * t);
+    });
     renderer.render(scene, camera);
   }
   const still = () => draw(0);
@@ -340,8 +344,7 @@ export function makeStage(kind) {
     update({ awake, hat, blanket: cover, bed, label }) {
       canvas.setAttribute('aria-label', label);
       asleep = !awake;
-      pup.looks.awake.visible = awake;
-      pup.looks.asleep.visible = !awake;
+      pup.dozing.visible = !awake;
       const next = { hat, cover, bed };
       for (const [slot, id] of Object.entries(next)) {
         if (worn[slot]?.id === id) continue;
@@ -352,7 +355,8 @@ export function makeStage(kind) {
         let object;
         if (slot === 'hat') {
           object = HATS[id]();
-          object.position.y += pup.hatY;
+          object.position.add(pup.crown);
+          object.scale.setScalar(pup.hatSize);
           pup.head.add(object);
         } else if (slot === 'cover') {
           object = blanket(id, pup.blanket);
