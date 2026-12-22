@@ -6,9 +6,12 @@ import { SLOTS, WARDROBE } from './wardrobe.js';
 const KEY = 'sleepy-pups';
 export const PEOPLE = ['biscuit', 'plum'];
 
+export const NAME_MAX = 12;
+const firstName = (id) => id[0].toUpperCase() + id.slice(1);
+
 const blank = () => ({
   me: 'biscuit',
-  profiles: PEOPLE.map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1), pup: id, hat: null, blanket: null, bed: null })),
+  profiles: PEOPLE.map((id) => ({ id, name: firstName(id), pup: id, hat: null, blanket: null, bed: null })),
   entries: [],
 });
 
@@ -18,6 +21,8 @@ function read() {
   data.notes ||= {};
   data.seen ||= {};
   data.sync ||= null;
+  // Sharing from before pups could be renamed threw names away, so fetch the whole jar once more.
+  if (data.sync && !data.sync.names) Object.assign(data.sync, { since: null, names: true });
   data.removed ||= {}; // deleted nights, by "pup|date", so a sync or an old backup doesn't bring them back
   // Saved before changes were dated.
   for (const entry of data.entries) entry.at ||= 1;
@@ -61,6 +66,13 @@ export const saveProfile = async (id, changes) => change((data) => {
   Object.assign(profile, changes, { at: after(profile) });
 });
 
+// Names carry their own date, so changing an outfit on one phone can't undo a new name from the other.
+// Leaving the name empty brings back the first one.
+export const renamePup = async (id, name) => change((data) => {
+  const profile = data.profiles.find((p) => p.id === id);
+  Object.assign(profile, { name: tidyName(name) || firstName(id), named: after({ at: profile.named }), at: after(profile) });
+});
+
 export const setSleeping = async (id, since) => change((data) => {
   data.sleeping[id] = { since, at: after(data.sleeping[id]) };
 });
@@ -93,7 +105,10 @@ export function itemsOf(data) {
     }),
     ...data.profiles.map((p) => ({
       kind: 'profile', id: p.id, at: p.at,
-      value: Object.fromEntries([...SLOTS, 'target'].map((key) => [key, p[key] ?? null])),
+      value: {
+        ...Object.fromEntries([...SLOTS, 'target'].map((key) => [key, p[key] ?? null])),
+        ...(p.named ? { name: p.name, named: p.named } : {}),
+      },
     })),
     ...Object.entries(data.sleeping).map(([id, { at, ...value }]) => ({ kind: 'sleeping', id, value, at })),
     ...Object.entries(data.notes).map(([id, { at, ...value }]) => ({ kind: 'note', id, value, at })),
@@ -102,6 +117,7 @@ export function itemsOf(data) {
 
 const time = (value) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null);
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
+const tidyName = (value) => text(value, 200).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
 
 // A backup file or the other phone could hold anything, so rebuild each thing from the parts we know.
 export function clean(item) {
@@ -124,7 +140,9 @@ export function clean(item) {
   if (kind === 'profile') {
     // A phone still on an older copy of the app leaves out the slots it doesn't know, so leave those as they are here.
     const worn = SLOTS.filter((slot) => slot in value).map((slot) => [slot, WARDROBE.some((w) => w.type === slot && w.id === value[slot]) ? value[slot] : null]);
-    return { kind, id, at, value: { ...Object.fromEntries(worn), target: time(value.target) } };
+    const name = tidyName(value.name);
+    const named = Number.isSafeInteger(value.named) && value.named > 0;
+    return { kind, id, at, value: { ...Object.fromEntries(worn), target: time(value.target), ...(name && named ? { name, named: value.named } : {}) } };
   }
   if (kind === 'sleeping') {
     return { kind, id, at, value: { since: Number.isNaN(Date.parse(value.since)) ? null : String(value.since) } };
@@ -154,8 +172,14 @@ export function merge(items, { revive = false } = {}) {
       }
     } else if (kind === 'profile') {
       const profile = data.profiles.find((p) => p.id === id);
-      if (profile.at >= at) continue;
-      Object.assign(profile, value, { at });
+      const { name, named = 0, ...rest } = value;
+      const ours = profile.named || 0;
+      if (profile.at >= at && ours >= named) continue;
+      if (named > ours) Object.assign(profile, { name, named });
+      if (at > profile.at) {
+        Object.assign(profile, rest, { at });
+        if (ours > named) profile.at = after(profile); // the jar has an older name now, so send ours again
+      }
     } else {
       const box = kind === 'sleeping' ? data.sleeping : data.notes;
       if (box[id]?.at >= at) continue;

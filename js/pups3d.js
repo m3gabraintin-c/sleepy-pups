@@ -155,14 +155,9 @@ function features(head, { eyes, cheeks, mouth }) {
   return { parts, awake, asleep };
 }
 
-const CREAM = '#FFF9F0';
-const MILK = '#F8F4FF';
-
-// Each pup's own head trimmings and outfit.
+// Both pups have white fur. Each has its own ears, head trimmings and outfit.
 const LOOKS = {
   biscuit: {
-    fur: CREAM,
-    paws: CREAM,
     outfit: COLOR.blush,
     // Short petal ears and a pink curl on top.
     head: () => [
@@ -175,8 +170,6 @@ const LOOKS = {
     body: () => [starTag([0, 0.7, 0.53])],
   },
   plum: {
-    fur: MILK,
-    paws: MILK,
     outfit: COLOR.mint,
     // Long lop ears and a lemon bow.
     head: () => [
@@ -209,11 +202,11 @@ function build(kind) {
   const body = group(
     soft(blob(...BODY), look.outfit, 0, BODY_Y, 0),
     // Stubby arms and feet.
-    ...[-1, 1].map((side) => soft(blob(0.16, 0.27, 0.16), look.paws, side * 0.55, 0.6, 0.1, [-0.2, 0, side * 0.5])),
-    ...[-1, 1].map((side) => soft(blob(0.25, 0.17, 0.32, 2.3), look.paws, side * 0.29, 0.17, 0.2)),
-    soft(blob(0.15, 0.15, 0.15), look.paws, 0, 0.45, -0.52),
+    ...[-1, 1].map((side) => soft(blob(0.16, 0.27, 0.16), COLOR.white, side * 0.55, 0.6, 0.1, [-0.2, 0, side * 0.5])),
+    ...[-1, 1].map((side) => soft(blob(0.25, 0.17, 0.32, 2.3), COLOR.white, side * 0.29, 0.17, 0.2)),
+    soft(blob(0.15, 0.15, 0.15), COLOR.white, 0, 0.45, -0.52),
     romper);
-  const head = group(soft(blob(...HEAD), look.fur, 0, HEAD_Y, 0));
+  const head = group(soft(blob(...HEAD), COLOR.white, 0, HEAD_Y, 0));
   const looks = features(head, PUPS[kind]); // placed while the head is still at the origin, in body coordinates
   head.add(...look.head(), top, looks.parts);
   head.children.forEach((child) => child.position.sub(new THREE.Vector3(...neck)));
