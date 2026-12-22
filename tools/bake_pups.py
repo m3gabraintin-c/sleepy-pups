@@ -33,13 +33,13 @@ def bumps(mesh, iterations=40):
 def paint_biscuit(mesh, bump):
     x, y, z = mesh.triangles_center.T
     paint = np.full(len(x), 'blush', dtype=object)
-    paint[(z > 0.62) & (y > 1.72) & (y < 2.3)] = 'cream'  # snout
+    paint[(z > 0.48) & (y > 1.72) & (y < 2.24)] = 'cream'  # snout
     paint[(z > 0) & ((x / 0.3) ** 2 + ((y - 0.95) / 0.32) ** 2 < 1)] = 'cream'  # tummy
     paint[(z < -0.2) & ((x / 0.26) ** 2 + ((y - 1.0) / 0.24) ** 2 < 1)] = 'rose'  # a patch on the back
     paint[(np.abs(x) > 0.56) & (y > 1.4) & (y < 2.6)] = 'rose'  # ears
     paint[(y < 0.3) | ((np.abs(x) > 0.45) & (y < 0.72) & (y > 0.3)) | ((z < -0.52) & (y < 0.6))] = 'cream'  # feet, paws, tail tip
     paint[(y > 1.36) & (y < 1.5) & (np.abs(x) < 0.5) & (bump > 0.025)] = 'lemon'  # collar
-    paint[np.linalg.norm(mesh.triangles_center - [0, 2.05, 1.27], axis=1) < 0.13] = 'raspberry'  # nose
+    paint[np.linalg.norm(mesh.triangles_center - [0, 2.05, 0.94], axis=1) < 0.16] = 'raspberry'  # nose
     return paint
 
 
@@ -76,7 +76,8 @@ def tidy(mesh, paint, rounds=3):
 
 
 PUPS = {
-    'biscuit': {'height': 2.7, 'neck': 1.55, 'paint': paint_biscuit, 'faces': 30000},
+    'biscuit': {'height': 2.7, 'neck': 1.55, 'paint': paint_biscuit, 'faces': 30000,
+                'snout': (0.3, 0.6)},
     'plum': {'height': 2.5, 'neck': 0.95, 'paint': paint_plum, 'faces': 50000,
              'smooth': [(-0.3, 1.28, 0.5), (0.35, 1.29, 0.5)]},  # raised eyes
 }
@@ -95,6 +96,12 @@ def bake(kind, source):
     v[:, [0, 2]] -= (v[body][:, [0, 2]].min(0) + v[body][:, [0, 2]].max(0)) / 2
     mesh = trimesh.Trimesh(v, mesh.faces, process=True)
 
+    # A shorter snout: squash whatever sticks out in front of the face.
+    if 'snout' in pup:
+        points = mesh.vertices.copy()
+        front = (points[:, 1] > pup['neck']) & (points[:, 2] > pup['snout'][0])
+        points[front, 2] = pup['snout'][0] + (points[front, 2] - pup['snout'][0]) * pup['snout'][1]
+        mesh.vertices = points
     # Smooth sculpted details away where the app draws its own instead.
     for spot in pup.get('smooth', []):
         near = np.linalg.norm(mesh.vertices - spot, axis=1) < 0.16
