@@ -66,11 +66,11 @@ function taper(points, radius, colorAt) {
 const SCULPTS = {
   biscuit: { head: [0, 1.55, 0], hat: [0, 2.46, -0.35], hatSize: 1, turn: -0.55,
     blanket: { size: [0.78, 1.0, 0.72, 2.6], at: [0, 0.22, -0.15] },
-    eyes: { at: [0.22, 2.44], size: [0.085, 0.11] }, cheeks: { at: [0.4, 2.0], size: [0.11, 0.07] },
+    eyes: { at: [0.22, 2.44], size: [0.048, 0.055] }, cheeks: { at: [0.4, 2.0], size: [0.11, 0.07] },
     tag: [0, 1.36, 0.42] },
   plum: { head: [0, 0.95, 0], hat: [0.2, 2.06, -0.05], hatSize: 1.05, turn: -0.25,
     blanket: { size: [1.05, 0.82, 0.86, 2.4], at: [0, 0.02, 0.02] },
-    eyes: { at: [0.325, 1.28], size: [0.075, 0.1], centre: 0.02 }, cheeks: { at: [0.56, 1.14], size: [0.1, 0.065], centre: 0.02 } },
+    eyes: { at: [0.325, 1.28], size: [0.045, 0.055], centre: 0.02 }, cheeks: { at: [0.56, 1.14], size: [0.1, 0.065], centre: 0.02 } },
 };
 
 function readSculpt(buffer) {
@@ -104,11 +104,15 @@ function readSculpt(buffer) {
   });
 }
 
-const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+// Unlit, so each colour stays flat like a drawing and the outline does the shaping.
+const skin = new THREE.MeshBasicMaterial({ vertexColors: true });
 const ink = new THREE.MeshBasicMaterial({ color: COLOR.dusk, side: THREE.BackSide });
 
+const ink2 = new THREE.MeshBasicMaterial({ color: COLOR.dusk });
+const blush = new THREE.MeshBasicMaterial({ color: COLOR.cheek });
+
 // A cartoon outline: a slightly puffed-up copy drawn inside out, so only its rim shows around the edges.
-function outlined(geometry, width = 0.016) {
+function outlined(geometry, width = 0.034) {
   const shell = geometry.clone();
   const { position, normal } = shell.attributes;
   for (let i = 0; i < position.count; i++) {
@@ -146,14 +150,12 @@ function features(head, { eyes, cheeks }) {
     const eye = onFace(head, (eyes.centre ?? 0) + side * eyes.at[0], eyes.at[1], aim);
     if (eye) {
       const [w, h] = eyes.size;
-      awake.add(decal(blob(w, h, 0.035), 'dusk', eye, 0.01));
-      const shine = onFace(head, (eyes.centre ?? 0) + side * eyes.at[0] + w * 0.35, eyes.at[1] + h * 0.4, aim);
-      if (shine) awake.add(decal(blob(w * 0.35, w * 0.35, 0.02), 'white', shine, 0.04));
-      const lid = [-1, -0.5, 0, 0.5, 1].map((t) => onFace(head, (eyes.centre ?? 0) + side * eyes.at[0] + t * w * 1.1, eyes.at[1] - h * 0.3 + t * t * h * 0.4, aim));
-      if (lid.every(Boolean)) asleep.add(line(lid.map(({ point, normal }) => point.clone().addScaledVector(normal, 0.012).toArray()), 0.02, 'dusk'));
+      awake.add(decal(blob(w, h, 0.03), ink2, eye, 0.012));
+      const lid = [-1, -0.5, 0, 0.5, 1].map((t) => onFace(head, (eyes.centre ?? 0) + side * eyes.at[0] + t * w * 1.6, eyes.at[1] - h * 0.3 + t * t * h * 0.6, aim));
+      if (lid.every(Boolean)) asleep.add(line(lid.map(({ point, normal }) => point.clone().addScaledVector(normal, 0.012).toArray()), 0.018, ink2));
     }
     const cheek = onFace(head, (cheeks.centre ?? 0) + side * cheeks.at[0], cheeks.at[1]);
-    if (cheek) parts.add(decal(blob(...cheeks.size, 0.02), 'cheek', cheek, 0.004));
+    if (cheek) parts.add(decal(blob(...cheeks.size, 0.02), blush, cheek, 0.004));
   }
   return { parts, awake, asleep };
 }

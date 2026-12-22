@@ -77,7 +77,8 @@ def tidy(mesh, paint, rounds=3):
 
 PUPS = {
     'biscuit': {'height': 2.7, 'neck': 1.55, 'paint': paint_biscuit, 'faces': 30000},
-    'plum': {'height': 2.5, 'neck': 0.95, 'paint': paint_plum, 'faces': 50000},
+    'plum': {'height': 2.5, 'neck': 0.95, 'paint': paint_plum, 'faces': 50000,
+             'smooth': [(-0.3, 1.28, 0.5), (0.35, 1.29, 0.5)]},  # raised eyes
 }
 
 
@@ -94,6 +95,15 @@ def bake(kind, source):
     v[:, [0, 2]] -= (v[body][:, [0, 2]].min(0) + v[body][:, [0, 2]].max(0)) / 2
     mesh = trimesh.Trimesh(v, mesh.faces, process=True)
 
+    # Smooth sculpted details away where the app draws its own instead.
+    for spot in pup.get('smooth', []):
+        near = np.linalg.norm(mesh.vertices - spot, axis=1) < 0.16
+        neighbours = mesh.vertex_neighbors
+        for _ in range(150):
+            points = mesh.vertices.copy()
+            for i in np.flatnonzero(near):
+                points[i] = mesh.vertices[neighbours[i]].mean(0)
+            mesh.vertices = points
     # Paint, then split the triangles along each edge between colours and paint again, so edges come out clean.
     base_bump, base = bumps(mesh), cKDTree(mesh.vertices)
     paint_now = lambda m: pup['paint'](m, base_bump[base.query(m.vertices)[1]][m.faces].mean(1))
