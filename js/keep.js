@@ -1,5 +1,5 @@
 // Sharing with a second phone, and backup files.
-import { itemsOf, load, merge, saveProfile, startSync, stopSync } from './db.js';
+import { itemsOf, load, merge, pickPup, saveProfile, startSync, stopSync } from './db.js';
 import { download } from './reminder.js';
 import { $, changed, share, state } from './state.js';
 import { codeFrom, jarExists, makeCode, shareLink, syncNow } from './sync.js';
@@ -9,6 +9,7 @@ let invited; // the code from a link that opened the page, until it's answered
 function showSync() {
   const code = state.data.sync?.code;
   $('sync-off').hidden = Boolean(code);
+  $('whoami').hidden = !state.data.sync?.ask;
   $('sync-on').hidden = !code;
   if (code) $('link').value = shareLink(code);
   $('sync-state').textContent = !code ? ''
@@ -26,14 +27,15 @@ async function join(code) {
       $('join-status').textContent = "That link didn't find a shared jar. Check you copied all of it.";
       return;
     }
-    await startSync(code);
+    await startSync(code, true);
     await syncNow();
     state.syncFailed = false;
-    $('join-status').textContent = 'Joined. Check "Logging as" at the top is your own pup.';
+    $('join-status').textContent = 'Joined.';
   } catch {
     $('join-status').textContent = "Couldn't reach the shared jar. Check you're online and try again.";
   }
   await state.draw();
+  if (!$('whoami').hidden) $('whoami').scrollIntoView();
 }
 
 export function setupKeep() {
@@ -71,9 +73,16 @@ export function setupKeep() {
   });
   $('join-yes').addEventListener('click', async () => {
     $('joining').hidden = true;
+    state.showTab('more');
     await join(invited);
-    $('keep-card').scrollIntoView();
   });
+  for (const button of $('whoami').querySelectorAll('button')) {
+    button.addEventListener('click', async () => {
+      await pickPup(button.value);
+      state.showTab('tonight');
+      await changed();
+    });
+  }
   $('join-no').addEventListener('click', () => { $('joining').hidden = true; });
 
   $('backup-save').addEventListener('click', async () => {
@@ -87,10 +96,10 @@ export function setupKeep() {
     try {
       const saved = JSON.parse(await file.text());
       if (saved.app !== 'sleepy-pups' || !Array.isArray(saved.items)) throw new Error('not a backup');
-      const count = merge(saved.items);
+      const count = merge(saved.items, { revive: true });
       // Restored things are older than the last share, so send everything again.
       const { sync } = await load();
-      if (sync) await startSync(sync.code);
+      if (sync) await startSync(sync.code, sync.ask);
       $('backup-status').textContent = count ? `Restored ${count} things from the backup.` : 'Nothing in that backup was newer than what you have.';
       await changed();
     } catch {

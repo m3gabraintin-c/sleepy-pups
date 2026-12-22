@@ -2,12 +2,16 @@
 import { art, el } from './dom.js';
 import { dreams, postcard } from './dreams.js';
 import { formatMinutes, goodNights, PLACES, recap, SOUVENIRS, streak, WEEK_GOAL, WEEK_STARS, weekStart } from './sleep.js';
-import { $, partner, profile, state } from './state.js';
+import { $, profile, state } from './state.js';
 import { WARDROBE } from './wardrobe.js';
 
 const JAR_SLOTS = [[30, 126], [54, 128], [78, 127], [94, 112], [42, 108], [67, 107], [28, 90], [52, 88], [77, 87], [94, 74], [40, 69], [66, 66]];
 const BOOK_PAGE = 4;
 let wholeBook = false;
+let bookOf; // whose book is open, if not your own
+let starWaiting = false; // a new star falls the next time the jar is on screen
+export const dropStar = () => { starWaiting = true; };
+export const openOwnBook = () => { bookOf = undefined; };
 
 export function drawJar(stars) {
   const next = WARDROBE.find((w) => w.stars > stars);
@@ -20,6 +24,7 @@ export function drawJar(stars) {
     ...JAR_SLOTS.slice(0, shown).map(([x, y], i) => ({ id: 'star', x, y, className: i === shown - 1 ? 'top-star' : '' })),
     { id: 'jar-front' },
   ]));
+  if (starWaiting) $('jar').querySelector('.top-star')?.classList.add('drops');
   $('star-count').textContent = `${stars} stars`;
   $('star-next').textContent = next
     ? `${next.stars - stars} more until the ${next.name.toLowerCase()}.`
@@ -62,17 +67,26 @@ export const drawRecap = () => $('recap').replaceChildren(...state.data.profiles
 
 export function drawBook() {
   const { data, me } = state;
-  const mine = profile(me);
-  const cards = dreams(data.entries, me).reverse();
+  const owner = profile(bookOf ?? me);
+  const cards = dreams(data.entries, owner.id).reverse();
   const unique = Math.min(cards.length, PLACES * SOUVENIRS);
+  $('book-pups').replaceChildren(...data.profiles.map((p) => el('button', {
+    type: 'button', 'aria-pressed': String(p.id === owner.id),
+    onclick: () => {
+      bookOf = p.id;
+      drawBook();
+      $('book-pups').querySelector('[aria-pressed=true]').focus();
+    },
+  }, p.name)));
   $('book-count').textContent = cards.length
-    ? `${mine.name} has ${unique} of ${PLACES * SOUVENIRS} postcards. Switch pups above to see ${partner().name}'s.`
-    : `Log a night and ${mine.name} brings back a postcard.`;
-  $('book').replaceChildren(...cards.slice(0, wholeBook ? cards.length : BOOK_PAGE).map((c) => postcard(c, mine)));
+    ? `${owner.name} has ${unique} of ${PLACES * SOUVENIRS} postcards.`
+    : `Log a night and ${owner.name} brings back a postcard.`;
+  $('book').replaceChildren(...cards.slice(0, wholeBook ? cards.length : BOOK_PAGE).map((c) => postcard(c, owner)));
   $('book-more').hidden = cards.length <= BOOK_PAGE;
   $('book-more').textContent = wholeBook ? 'Show fewer' : `Show all ${cards.length}`;
 }
 
 export function setupProgress() {
   $('book-more').addEventListener('click', () => { wholeBook = !wholeBook; drawBook(); });
+  $('jar').addEventListener('animationend', () => { starWaiting = false; });
 }

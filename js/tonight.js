@@ -1,10 +1,14 @@
-// The Goodnight and Good morning buttons, the bedtime goal and the notes between pups.
-import { readNote, saveEntry, saveProfile, sendNote, setSleeping } from './db.js';
+// The Goodnight and Good morning buttons, last night's times, the bedtime goal and the notes between pups.
+import { load, readNote, saveEntry, saveProfile, sendNote, setSleeping } from './db.js';
 import { dreams, postcard } from './dreams.js';
 import { art, el } from './dom.js';
+import { dropStar } from './progress.js';
 import { calendarFile, download, googleLink } from './reminder.js';
-import { addDays, dayMinutes, formatMinutes, GOAL_WINDOW, isoDate, MAX_NAP, MAX_NIGHT, ON_TIME_STARS, starsFor } from './sleep.js';
-import { $, changed, find, MOODS, partner, profile, state } from './state.js';
+import {
+  addDays, dayMinutes, formatMinutes, GOAL_WINDOW, isoDate, MAX_NAP, MAX_NIGHT, nightMinutes, ON_TIME_STARS, problemWith, starsFor, totalStars,
+} from './sleep.js';
+import { $, changed, find, MOODS, partner, profile, removeNight, state } from './state.js';
+import { WARDROBE } from './wardrobe.js';
 
 const TOO_SHORT = 30;
 const FORGOTTEN = 24 * 3600000; // a Goodnight this old was never followed up
@@ -25,13 +29,59 @@ export const morningAfter = (since) => {
 };
 
 let message = ''; // something to say until the next tap
+let news = null; // stars and wardrobe items the last save brought in
+let fixing = null; // the date whose times are open for correction
 let openLog; // app.js: show a date in the log form
 export const say = (text) => { message = text; };
+export const freshItems = () => news?.fresh.map((item) => item.id) ?? [];
+
+// Forget what was about the last pup.
+export function clearTonight() {
+  message = '';
+  news = null;
+  fixing = null;
+  $('note-status').textContent = '';
+}
+
+// Call after saving, with the jar's total from before.
+export async function celebrate(before) {
+  const after = totalStars((await load()).entries);
+  if (after <= before) return;
+  news = { gained: after - before, fresh: WARDROBE.filter((w) => w.stars > before && w.stars <= after) };
+  dropStar();
+}
+
+async function save(entry) {
+  const before = totalStars(state.data.entries);
+  await saveEntry(entry);
+  await celebrate(before);
+}
 
 async function goodnight() {
-  say('');
+  clearTonight();
   await setSleeping(state.me, new Date().toISOString());
   await changed();
+}
+
+function openFix(date, start = {}, why = '') {
+  const entry = find(state.me, date);
+  fixing = date;
+  $('fix-why').textContent = why;
+  $('fix-bed').value = start.bed ?? entry?.bed ?? '';
+  $('fix-wake').value = start.wake ?? entry?.wake ?? '';
+  $('fix-problem').textContent = '';
+  $('fix-delete').hidden = !entry;
+}
+
+// The night as the Fix form has it. Everything else about the day stays.
+function fixed() {
+  const entry = find(state.me, fixing);
+  return {
+    ...(entry ?? { user: state.me, date: fixing, nap: 0, mood: null, note: '' }),
+    bed: $('fix-bed').value || null,
+    wake: $('fix-wake').value || null,
+    target: entry?.bed ? entry.target : profile(state.me).target ?? null,
+  };
 }
 
 async function goodMorning() {
@@ -39,14 +89,18 @@ async function goodMorning() {
   const start = new Date(sleepingSince(me));
   const now = new Date();
   const length = Math.round((now - start) / 60000);
+  news = null;
+  if (length > MAX_NIGHT) {
+    // Probably forgot to tap. Keep the bedtime until a wake time is saved.
+    say('');
+    openFix(isoDate(now), { bed: hhmm(start), wake: '' }, "It's been over 14 hours. When did you wake up?");
+    await state.draw();
+    $('fix-wake').focus();
+    return;
+  }
   await setSleeping(me, null);
   if (length < TOO_SHORT) {
     say(`That was only ${formatMinutes(Math.max(0, length))}, so nothing was saved.`);
-  } else if (length > MAX_NIGHT) {
-    say("It's been over 14 hours. Set the time you woke up below, then save.");
-    await changed();
-    openLog(isoDate(now), { bed: hhmm(start) });
-    return;
   } else {
     const date = isoDate(now);
     const old = find(me, date);
@@ -55,12 +109,25 @@ async function goodMorning() {
     const nap = length <= MAX_NAP && (daytime || Boolean(old?.bed));
     const minutes = Math.round(length / 15) * 15;
     const kept = { user: me, date, mood: old?.mood ?? null, note: old?.note || '' };
-    await saveEntry(nap
+    say(nap ? `Saved a ${formatMinutes(minutes)} nap.` : '');
+    await save(nap
       ? { ...kept, bed: old?.bed ?? null, wake: old?.wake ?? null, nap: Math.min(MAX_NAP, (old?.nap || 0) + minutes), target: old?.target ?? null }
       : { ...kept, bed: hhmm(start), wake: hhmm(now), nap: old?.nap || 0, target: old?.bed ? old.target : profile(me).target ?? null });
-    say(nap ? `Saved a ${formatMinutes(minutes)} nap.` : '');
   }
   await changed();
+}
+
+function drawNews() {
+  $('news').hidden = !news;
+  if (!news) return;
+  const names = news.fresh.map((item) => item.name.toLowerCase()).join(', ');
+  // Rebuilt only when it changes, so the star falls once and not on every redraw.
+  const key = `${news.gained}|${names}`;
+  if ($('news').dataset.key === key) return;
+  $('news').dataset.key = key;
+  $('news').replaceChildren(art('-14 -14 28 28', [{ id: 'star' }]), el('p', {},
+    `${news.gained} ${news.gained === 1 ? 'star' : 'stars'} dropped into the jar.`,
+    ...(names ? [el('strong', {}, ` New in the wardrobe: ${names}!`)] : [])));
 }
 
 export function drawTonight() {
@@ -73,13 +140,28 @@ export function drawTonight() {
   $('sleep-button').textContent = since ? 'Good morning' : 'Goodnight';
   $('sleep-since').hidden = $('sleep-cancel').hidden = !since;
   if (since) $('sleep-since').textContent = `Tucked in at ${clock(hhmm(new Date(since)))}.`;
+  $('owner').hidden = !data.sync;
+  $('owner-name').textContent = profile(me).name;
+
+  // A night deleted on the other phone while it was being fixed here.
+  if (fixing && !find(me, fixing) && !$('fix-delete').hidden) fixing = null;
+  $('fix').hidden = !fixing;
 
   const stars = morning ? starsFor(entry) : 0;
+  const nap = !since && entry && !entry.bed;
   $('morning').textContent = message || (morning
-    ? `Last night: ${formatMinutes(dayMinutes(entry))}, ${stars} ${stars === 1 ? 'star' : 'stars'}.` : '');
+    ? `${clock(entry.bed)} to ${clock(entry.wake)}\n${formatMinutes(dayMinutes(entry))} last night${entry.nap ? ' with nap' : ''}, ${stars} ${stars === 1 ? 'star' : 'stars'}.`
+    : nap ? `Today: ${formatMinutes(entry.nap)} nap.` : '');
+  $('fix-open').hidden = Boolean(fixing) || !(morning || nap);
+  $('last').hidden = !$('morning').textContent;
+  drawNews();
   $('morning-moods').hidden = !morning || Boolean(entry.mood);
   const card = morning && dreams(data.entries, me).find((c) => c.entry.date === today);
   $('reveal').replaceChildren(...(card ? [postcard(card, profile(me))] : []));
+  // Offered until today has its night, so they don't crowd the morning.
+  $('forgot').hidden = Boolean(entry?.bed);
+  $('goal-link').hidden = Boolean(entry?.bed) || Boolean(profile(me).target);
+  $('links').hidden = $('forgot').hidden;
 
   const { target } = profile(me);
   if (document.activeElement !== $('target')) $('target').value = target || '';
@@ -110,17 +192,65 @@ export function setupTonight({ showInLog }) {
     try {
       await (sleepingSince(state.me) ? goodMorning() : goodnight());
       // Left open overnight: start the new day fresh.
-      if (isoDate(new Date()) !== state.today) location.reload();
+      if (!fixing && isoDate(new Date()) !== state.today) location.reload();
     } catch {
       $('morning').textContent = "That didn't save. Try again.";
+      $('last').hidden = false;
     }
     setTimeout(() => { $('sleep-button').disabled = false; }, 600);
   });
   $('sleep-cancel').addEventListener('click', async () => {
     await setSleeping(state.me, null);
-    say('');
+    clearTonight();
     await changed();
   });
+
+  $('fix-open').addEventListener('click', async () => {
+    // A day with only a nap has no times to correct here.
+    if (!find(state.me, state.today)?.bed) return openLog(state.today);
+    say('');
+    openFix(state.today);
+    await state.draw();
+    $('fix-bed').focus();
+  });
+  $('fix').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const entry = fixed();
+    const problem = problemWith(entry, isoDate(new Date()))
+      || (entry.bed && nightMinutes(entry) ? '' : 'Add both a bedtime and a wake time.');
+    $('fix-problem').textContent = problem;
+    if (problem) return;
+    try {
+      const since = sleepingSince(state.me);
+      await save(entry);
+      if (since && morningAfter(since) <= entry.date) await setSleeping(state.me, null);
+      fixing = null;
+      say('');
+      await changed();
+      if (isoDate(new Date()) !== state.today) location.reload();
+    } catch {
+      $('fix-problem').textContent = "That didn't save. Try again.";
+    }
+  });
+  $('fix-cancel').addEventListener('click', async () => {
+    fixing = null;
+    await state.draw();
+  });
+  $('fix-delete').addEventListener('click', async () => {
+    const date = fixing;
+    clearTonight();
+    await removeNight(date);
+  });
+  $('forgot').addEventListener('click', () => openLog(state.today));
+  $('goal-link').addEventListener('click', () => {
+    state.showTab('more');
+    $('target').focus();
+  });
+  $('owner-change').addEventListener('click', () => {
+    state.showTab('more');
+    $('phone-card').scrollIntoView();
+  });
+
   $('target').addEventListener('change', async () => {
     await saveProfile(state.me, { target: $('target').value || null });
     await changed();

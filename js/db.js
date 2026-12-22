@@ -18,8 +18,12 @@ function read() {
   data.notes ||= {};
   data.seen ||= {};
   data.sync ||= null;
+  data.removed ||= {}; // deleted nights, by "pup|date", so a sync or an old backup doesn't bring them back
   // Saved before changes were dated.
   for (const entry of data.entries) entry.at ||= 1;
+  // A night with nothing in it is a deletion that an older copy of the app couldn't read.
+  for (const e of data.entries.filter((entry) => !entry.bed && !entry.nap)) data.removed[`${e.user}|${e.date}`] = e.at;
+  data.entries = data.entries.filter((entry) => entry.bed || entry.nap);
   for (const profile of data.profiles) profile.at ||= SLOTS.some((slot) => profile[slot]) ? 1 : 0;
   return data;
 }
@@ -36,9 +40,19 @@ export const load = async () => read();
 export const saveMe = async (id) => change((data) => { data.me = id; });
 
 export const saveEntry = async (entry) => change((data) => {
+  const key = `${entry.user}|${entry.date}`;
   const old = data.entries.find((e) => e.user === entry.user && e.date === entry.date);
   data.entries = data.entries.filter((e) => e !== old);
-  data.entries.push({ ...entry, first: old ? old.first || 0 : Date.now(), at: after(old) });
+  // Undoing a delete keeps `first`, so the night gets its old place in the dream book.
+  data.entries.push({ ...entry, first: old ? old.first || 0 : entry.first ?? Date.now(), at: after(old ?? { at: data.removed[key] }) });
+  delete data.removed[key];
+});
+
+export const deleteEntry = async (user, date) => change((data) => {
+  const old = data.entries.find((e) => e.user === user && e.date === date);
+  if (!old) return;
+  data.entries = data.entries.filter((e) => e !== old);
+  data.removed[`${user}|${date}`] = after(old);
 });
 
 // Outfit slots and the bedtime goal.
@@ -57,7 +71,14 @@ export const sendNote = async (to, from, text) => change((data) => {
 export const readNote = async (id) => change((data) => { data.seen[id] = data.notes[id]?.at; });
 
 // `run` changes each time, so a sync still in flight can't mark a restarted one as up to date.
-export const startSync = async (code) => change((data) => { data.sync = { code, since: null, pushed: 0, run: after(data.sync && { at: data.sync.run }) }; });
+// `ask` is set on a phone that joined, until someone says which pup is theirs.
+export const startSync = async (code, ask = false) => change((data) => {
+  data.sync = { code, since: null, pushed: 0, run: after(data.sync && { at: data.sync.run }), ask };
+});
+export const pickPup = async (id) => change((data) => {
+  data.me = id;
+  if (data.sync) data.sync.ask = false;
+});
 export const stopSync = async () => change((data) => { data.sync = null; });
 export const markSynced = (run, since, pushed) => change((data) => {
   if (data.sync?.run === run) Object.assign(data.sync, { since, pushed });
@@ -66,6 +87,10 @@ export const markSynced = (run, since, pushed) => change((data) => {
 export function itemsOf(data) {
   return [
     ...data.entries.map(({ at, ...value }) => ({ kind: 'entry', id: `${value.user}|${value.date}`, value, at })),
+    ...Object.entries(data.removed).map(([id, at]) => {
+      const [user, date] = id.split('|');
+      return { kind: 'entry', id, value: { user, date, gone: true }, at };
+    }),
     ...data.profiles.map((p) => ({
       kind: 'profile', id: p.id, at: p.at,
       value: Object.fromEntries([...SLOTS, 'target'].map((key) => [key, p[key] ?? null])),
@@ -85,6 +110,7 @@ export function clean(item) {
   if (kind === 'entry') {
     const { user, date, nap, mood, first } = value;
     if (!PEOPLE.includes(user) || !/^\d{4}-\d\d-\d\d$/.test(date) || id !== `${user}|${date}`) return null;
+    if (value.gone === true) return { kind, id, at, value: { user, date, gone: true } };
     const bed = time(value.bed);
     const wake = time(value.wake);
     if (Boolean(bed) !== Boolean(wake)) return null;
@@ -109,15 +135,22 @@ export function clean(item) {
 }
 
 // Keeps whichever copy of each thing changed last. Returns how many came in.
-export function merge(items) {
+// `revive` is for restoring a backup: a night in the file comes back even if it was deleted since.
+export function merge(items, { revive = false } = {}) {
   const data = read();
   let count = 0;
   for (const { kind, id, value, at } of items.map(clean).filter(Boolean)) {
     if (kind === 'entry') {
       const old = data.entries.find((e) => `${e.user}|${e.date}` === id);
-      if (old && old.at >= at) continue;
+      const gone = data.removed[id];
+      const back = revive && gone && !value.gone;
+      if ((old?.at ?? gone ?? 0) >= at && !back) continue;
       data.entries = data.entries.filter((e) => e !== old);
-      data.entries.push({ ...value, at });
+      if (value.gone) data.removed[id] = at;
+      else {
+        delete data.removed[id];
+        data.entries.push({ ...value, at: back ? after({ at: gone }) : at });
+      }
     } else if (kind === 'profile') {
       const profile = data.profiles.find((p) => p.id === id);
       if (profile.at >= at) continue;

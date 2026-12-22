@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#EEF6FD">
   <title>Two sleepy pups</title>
   <link rel="icon" href="icon.png">
@@ -45,41 +45,67 @@
       <p>This phone's sleep log gets added to it, and both phones see everything in it.</p>
       <div class="buttons"><button type="button" class="pill go" id="join-yes">Join</button><button type="button" class="pill" id="join-no">Not now</button></div>
     </section>
-
-    <fieldset class="switch">
+    <section class="card inbox" id="whoami" hidden>
+      <h2>Which pup is yours?</h2>
+      <p>This phone will log sleep as that pup.</p>
+      <div class="buttons"><button type="button" class="pill" value="biscuit">Biscuit</button><button type="button" class="pill" value="plum">Plum</button></div>
+    </section>
+    <div id="who-top">
+    <fieldset class="switch" id="who">
       <legend>Logging as</legend>
       <label><input type="radio" name="me" value="biscuit"><span>Biscuit</span></label>
       <label><input type="radio" name="me" value="plum"><span>Plum</span></label>
     </fieldset>
+    </div>
 
+    <div class="tab" id="tab-tonight">
     <section class="card tight" aria-label="Tonight">
       <button type="button" class="main" id="sleep-button">Goodnight</button>
+      <p id="owner" class="small centre" hidden><span id="owner-name"></span>'s phone. <button type="button" class="quiet inline" id="owner-change">Not you?</button></p>
       <p id="sleep-since" class="centre" hidden></p>
       <button type="button" class="quiet" id="sleep-cancel" hidden>Not asleep after all</button>
-      <p id="morning" class="centre" role="status"></p>
+      <div class="last" id="last" hidden>
+        <p id="morning" class="centre" role="status"></p>
+        <button type="button" class="pill" id="fix-open" hidden>Fix</button>
+      </div>
+      <form id="fix" hidden novalidate>
+        <p id="fix-why" class="small"></p>
+        <label class="field">Went to bed <input type="time" id="fix-bed"></label>
+        <label class="field">Woke up <input type="time" id="fix-wake"></label>
+        <p id="fix-problem" class="small" role="alert"></p>
+        <div class="buttons"><button class="pill go">Save</button><button type="button" class="pill" id="fix-cancel">Cancel</button><button type="button" class="quiet danger" id="fix-delete">Delete this night</button></div>
+      </form>
+      <div id="news" role="status" hidden></div>
       <fieldset class="plain" id="morning-moods" hidden><legend>How rested do you feel?</legend><div class="faces"></div></fieldset>
       <div id="reveal"></div>
+      <div class="links" id="links">
+        <button type="button" class="quiet" id="forgot">Forgot to tap? Type it in</button>
+        <button type="button" class="quiet" id="goal-link" hidden>Set a bedtime goal</button>
+      </div>
     </section>
 
     <section class="card tight" aria-labelledby="wardrobe-title">
-      <h2 id="wardrobe-title">Wardrobe</h2>
-      <p id="wardrobe-hint" class="small"></p>
+      <div class="row"><h2 id="wardrobe-title">Wardrobe</h2><p id="wardrobe-hint" class="small"></p></div>
       <div id="wardrobe"></div>
     </section>
 
-    <section class="card" aria-labelledby="bedtime-title">
-      <h2 id="bedtime-title">Bedtime</h2>
-      <label class="field">Bedtime goal <input type="time" id="target"></label>
-      <p id="target-hint" class="small"></p>
-      <div class="buttons" id="reminders" hidden>
-        <button type="button" class="pill" id="remind-file">Add a calendar reminder</button>
-        <a class="pill" id="remind-google" target="_blank" rel="noopener">Use Google Calendar</a>
-      </div>
+    <section class="card tight">
       <form id="note-form">
         <label for="message">Goodnight note for <span id="note-to"></span></label>
         <div class="send"><input id="message" maxlength="140" autocomplete="off"><button class="pill">Send</button></div>
         <p class="small" id="note-status" role="status"></p>
       </form>
+    </section>
+    </div>
+
+    <div class="tab" id="tab-sleep" hidden>
+    <section class="card" aria-labelledby="calendar-title">
+      <div class="row"><h2 id="calendar-title">Our sleep</h2>
+        <div class="tabs"><button type="button" id="show-week">Week</button><button type="button" id="show-month">Month</button></div></div>
+      <div class="row"><button type="button" class="arrow" id="earlier" aria-label="Earlier">&lsaquo;</button><p id="range" aria-live="polite"></p><button type="button" class="arrow" id="later" aria-label="Later">&rsaquo;</button></div>
+      <div id="calendar"></div>
+      <p id="legend" class="small"></p>
+      <div id="day"></div>
     </section>
 
     <form id="log" class="card" novalidate>
@@ -98,8 +124,16 @@
       <p id="total"></p>
       <button id="save" class="main">Tuck it in</button>
       <p id="status" role="status"></p>
+      <button type="button" class="quiet danger" id="delete" hidden>Delete this night</button>
     </form>
 
+    <section class="card" aria-labelledby="recap-title">
+      <h2 id="recap-title">Last 7 nights</h2>
+      <div id="recap"></div>
+    </section>
+    </div>
+
+    <div class="tab" id="tab-jar" hidden>
     <section class="card jar-card" aria-labelledby="jar-title">
       <div id="jar"></div>
       <div class="jar-text"><h2 id="jar-title">Our star jar</h2><p id="star-count"></p><p id="star-next"></p>
@@ -108,26 +142,31 @@
       <div class="wide" id="streaks"></div>
       <p class="small wide">A streak counts logged nights, and two missed nights a week won't break it.</p>
     </section>
+    </div>
 
-    <section class="card" aria-labelledby="calendar-title">
-      <div class="row"><h2 id="calendar-title">Our sleep</h2>
-        <div class="tabs"><button type="button" id="show-week">Week</button><button type="button" id="show-month">Month</button></div></div>
-      <div class="row"><button type="button" class="arrow" id="earlier" aria-label="Earlier">&lsaquo;</button><p id="range" aria-live="polite"></p><button type="button" class="arrow" id="later" aria-label="Later">&rsaquo;</button></div>
-      <div id="calendar"></div>
-      <p id="legend" class="small"></p>
-      <div id="day"></div>
-    </section>
-
-    <section class="card" aria-labelledby="recap-title">
-      <h2 id="recap-title">Last 7 nights</h2>
-      <div id="recap"></div>
-    </section>
-
+    <div class="tab" id="tab-dreams" hidden>
     <section class="card" aria-labelledby="book-title">
-      <h2 id="book-title">Dream book</h2>
+      <div class="row"><h2 id="book-title">Dream book</h2><div class="tabs" id="book-pups"></div></div>
       <p id="book-count" class="small"></p>
       <div id="book"></div>
       <button type="button" class="pill" id="book-more" hidden></button>
+    </section>
+    </div>
+
+    <div class="tab" id="tab-more" hidden>
+    <section class="card" aria-labelledby="bedtime-title">
+      <h2 id="bedtime-title">Bedtime</h2>
+      <label class="field">Bedtime goal <input type="time" id="target"></label>
+      <p id="target-hint" class="small"></p>
+      <div class="buttons" id="reminders" hidden>
+        <button type="button" class="pill" id="remind-file">Add a calendar reminder</button>
+        <a class="pill" id="remind-google" target="_blank" rel="noopener">Use Google Calendar</a>
+      </div>
+    </section>
+
+    <section class="card" id="phone-card" aria-labelledby="phone-title" hidden>
+      <h2 id="phone-title">This phone</h2>
+      <div id="who-more"></div>
     </section>
 
     <section class="card" id="keep-card" aria-labelledby="keep-title">
@@ -154,8 +193,18 @@
       <p id="backup-status" class="small" role="status"></p>
     </section>
 
-    </div>
     <footer class="small" id="kept">Saved on this device only. Clearing your browser data deletes it.</footer>
+    </div>
+
+    </div>
   </main>
+  <div id="toast" role="status" hidden><span id="toast-text"></span><button type="button" class="pill" id="toast-action"></button></div>
+  <nav id="nav" aria-label="Sections" hidden>
+    <button type="button" value="tonight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span>Tonight</span></button>
+    <button type="button" value="sleep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg><span>Sleep</span></button>
+    <button type="button" value="jar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v4H8ZM7 7q-2 1-2 4v7q0 3 3 3h8q3 0 3-3v-7q0-3-2-4"/></svg><span>Jar</span></button>
+    <button type="button" value="dreams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1A3.6 3.6 0 0 0 7 18Z"/></svg><span>Dreams</span></button>
+    <button type="button" value="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
+  </nav>
 </body>
 </html>

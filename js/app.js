@@ -2,15 +2,16 @@ import { load, saveEntry, saveMe, saveProfile, setSleeping } from './db.js';
 import { art, el } from './dom.js';
 import { monthView, weekView } from './calendar.js';
 import { checkInvite, keepSharing, setupKeep } from './keep.js';
-import { drawBook, drawJar, drawRecap, setupProgress } from './progress.js';
-import { clock, drawTonight, morningAfter, say, setupTonight, sleepingSince } from './tonight.js';
+import { drawBook, drawJar, drawRecap, openOwnBook, setupProgress } from './progress.js';
+import { celebrate, clearTonight, clock, drawTonight, freshItems, morningAfter, say, setupTonight, sleepingSince } from './tonight.js';
 import { PREVIEW_BOX, SLOTS, WARDROBE } from './wardrobe.js';
 import {
   addDays, dayMinutes, formatMinutes, isoDate, nightMinutes, ON_TIME_STARS, onTime, parseDate, problemWith, starsFor, totalStars,
 } from './sleep.js';
-import { $, changed, find, MOODS, profile, state } from './state.js';
+import { $, changed, find, MOODS, profile, removeNight, state, toast } from './state.js';
 
 const { today } = state;
+const TABS = ['tonight', 'sleep', 'jar', 'dreams', 'more'];
 let selected = today;
 let view = 'week';
 let weekEnd = today;
@@ -18,6 +19,7 @@ let month = `${today.slice(0, 8)}01`;
 let stages; // 3D pups by profile id, once loaded
 let flatOnly = false; // 3D couldn't run, so use the flat drawings
 let shown = ''; // which saved entry the form was filled from
+let shownFresh = ''; // the new wardrobe items already scrolled to
 
 function drawPups(stars) {
   $('pups').replaceChildren(...state.data.profiles.map((p) => {
@@ -88,13 +90,15 @@ function drawCalendar() {
 
 function drawWardrobe(stars) {
   const mine = profile(state.me);
-  $('wardrobe-hint').textContent = `Tap to dress ${mine.name}. Swipe for more.`;
+  $('wardrobe-hint').textContent = `Tap to dress ${mine.name}`;
   const scrolled = $('wardrobe').scrollLeft;
+  const fresh = freshItems();
   $('wardrobe').replaceChildren(...WARDROBE.map((item) => {
     const locked = item.stars > stars;
     const worn = mine[item.type] === item.id;
+    const isNew = !locked && !worn && fresh.includes(item.id);
     return el('button', {
-      type: 'button', className: locked ? 'item locked' : 'item', disabled: locked, 'aria-pressed': String(worn && !locked),
+      type: 'button', className: locked ? 'item locked' : isNew ? 'item fresh' : 'item', disabled: locked, 'aria-pressed': String(worn && !locked),
       onclick: async () => {
         try {
           await saveProfile(state.me, { [item.type]: worn ? null : item.id });
@@ -105,9 +109,15 @@ function drawWardrobe(stars) {
         }
       },
     }, art(PREVIEW_BOX[item.type], [{ id: item.id }]), el('span', { className: 'item-name' }, item.name),
-    el('span', { className: 'small' }, locked ? `${item.stars} stars` : worn ? 'Wearing' : 'Unlocked'));
+    el('span', { className: 'small' }, locked ? `${item.stars} stars` : worn ? 'Wearing' : isNew ? 'New!' : 'Unlocked'));
   }));
   $('wardrobe').scrollLeft = scrolled;
+  // Bring something just unlocked into view, once.
+  const first = $('wardrobe').querySelector('.fresh');
+  if (first && shownFresh !== fresh.join()) {
+    shownFresh = fresh.join();
+    $('wardrobe').scrollLeft += first.getBoundingClientRect().left - $('wardrobe').getBoundingClientRect().left;
+  }
 }
 
 // The bedtime goal a night is measured against: the one it was first logged with.
@@ -156,16 +166,37 @@ function fillForm(start = {}) {
   $('note').value = entry?.note || '';
   for (const input of document.querySelectorAll('input[name=mood]')) input.checked = Number(input.value) === entry?.mood;
   $('save').textContent = entry ? 'Save changes' : 'Tuck it in';
+  $('delete').hidden = !entry;
   $('status').textContent = '';
   drawTotal();
 }
 
-function showInLog(date, start = {}, jump = true) {
+function showInLog(date) {
+  showTab('sleep');
   $('date').value = date;
-  fillForm(start);
-  if (!jump) return;
+  fillForm();
   $('log').scrollIntoView();
   $('date').focus({ preventScroll: true });
+}
+
+function showTab(name) {
+  for (const tab of TABS) $(`tab-${tab}`).hidden = tab !== name;
+  for (const button of $('nav').querySelectorAll('button')) {
+    if (button.value === name) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  $('hello').hidden = $('pups').hidden = name !== 'tonight';
+  window.scrollTo(0, 0);
+}
+
+// One phone for two keeps the switch at hand. Once each has their own phone, it moves out of the way.
+function placeSwitch() {
+  const home = $(state.data.sync ? 'who-more' : 'who-top');
+  const chooser = $('who');
+  if (chooser.parentElement !== home) home.append(chooser);
+  $('phone-card').hidden = !state.data.sync;
+  $('who-top').hidden = Boolean(state.data.sync);
+  for (const input of chooser.querySelectorAll('input')) input.checked = input.value === state.me;
 }
 
 async function draw() {
@@ -173,6 +204,7 @@ async function draw() {
   state.me = state.data.me;
   const stars = totalStars(state.data.entries);
   document.body.dataset.me = profile(state.me).pup;
+  placeSwitch();
   drawPups(stars);
   drawTonight();
   drawJar(stars);
@@ -193,6 +225,7 @@ async function submit(event) {
   $('save').disabled = true;
   try {
     await saveEntry(entry);
+    await celebrate(before);
     // Logged by hand what the Goodnight button was still timing.
     const since = sleepingSince(state.me);
     if (entry.bed && since && morningAfter(since) === entry.date) await setSleeping(state.me, null);
@@ -205,7 +238,6 @@ async function submit(event) {
     const gained = after - before;
     $('status').textContent = (gained > 0 ? `Tucked in! ${gained} more ${gained === 1 ? 'star' : 'stars'} in the jar.` : 'Saved.')
       + (fresh.length ? ` New in the wardrobe: ${fresh.join(', ')}.` : '');
-    if (gained > 0) $('jar').querySelector('.top-star')?.classList.add('drops');
   } catch {
     $('status').textContent = "That didn't save. What you entered is still here, so try again.";
   } finally {
@@ -261,6 +293,12 @@ async function start() {
   setupProgress();
   setupKeep();
   state.draw = draw;
+  state.showTab = showTab;
+  for (const button of $('nav').querySelectorAll('button')) button.addEventListener('click', () => showTab(button.value));
+  $('delete').addEventListener('click', () => {
+    clearTonight(); // its "stars dropped into the jar" may be about this night
+    removeNight($('date').value);
+  });
   // A home screen app can stay open for days: pick up the new date.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && isoDate(new Date()) !== today) location.reload();
@@ -270,23 +308,35 @@ async function start() {
   $('date').value = today;
   fillForm();
   for (const input of document.querySelectorAll('input[name=me]')) {
-    input.checked = input.value === state.me;
     input.addEventListener('change', async () => {
       await saveMe(input.value);
-      say('');
-      $('note-status').textContent = '';
+      clearTonight();
+      openOwnBook();
       await draw();
       fillForm();
     });
   }
-  $('app').hidden = false;
+  showTab('tonight');
+  $('app').hidden = $('nav').hidden = false;
   checkInvite();
   window.addEventListener('hashchange', checkInvite);
   keepSharing();
-  loadStages();
   navigator.storage?.persist?.(); // asks the browser not to clear entries when space runs low
+  await loadStages();
+  navigator.serviceWorker?.controller?.postMessage('refresh'); // only now, so an update can't swap files mid-load
 }
 
+// The phone keeps its own copy of the app (sw.js), so it opens at once and works with no signal.
+// Not on localhost, where an old copy would get in the way of working on it.
+function keepOffline() {
+  if (!navigator.serviceWorker || location.hostname === 'localhost') return;
+  navigator.serviceWorker.register('sw.js').catch((error) => console.warn('No offline copy.', error));
+  navigator.serviceWorker.addEventListener('message', ({ data }) => {
+    if (data === 'updated') toast('The pups got an update.', 'Refresh', () => location.reload(), 0);
+  });
+}
+
+keepOffline();
 start().catch((error) => {
   console.error(error);
   $('hello').textContent = "The pups couldn't load. Refresh to try again.";
