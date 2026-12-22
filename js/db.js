@@ -122,7 +122,8 @@ export function clean(item) {
   }
   if (!PEOPLE.includes(id)) return null;
   if (kind === 'profile') {
-    const worn = SLOTS.map((slot) => [slot, WARDROBE.some((w) => w.type === slot && w.id === value[slot]) ? value[slot] : null]);
+    // A phone still on an older copy of the app leaves out the slots it doesn't know, so leave those as they are here.
+    const worn = SLOTS.filter((slot) => slot in value).map((slot) => [slot, WARDROBE.some((w) => w.type === slot && w.id === value[slot]) ? value[slot] : null]);
     return { kind, id, at, value: { ...Object.fromEntries(worn), target: time(value.target) } };
   }
   if (kind === 'sleeping') {

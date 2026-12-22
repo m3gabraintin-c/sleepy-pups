@@ -116,6 +116,9 @@ progress::-moz-progress-bar { background: #6FB795; }
 .note { margin-top: 6px; overflow-wrap: anywhere; white-space: pre-line; }
 .quiet { border: 0; background: none; padding: 10px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
+#shelves { display: flex; gap: 4px; overflow-x: auto; padding: 3px; }
+#shelves button { flex: none; border: 0; background: var(--sky); border-radius: 99px; padding: 8px 12px; min-height: 40px; font-size: .88rem; font-weight: 700; }
+#shelves [aria-pressed=true] { background: var(--mint); }
 #wardrobe { display: flex; gap: 10px; overflow-x: auto; padding: 3px 3px 8px; scroll-snap-type: x proximity; }
 .item { flex: 0 0 96px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; border: 2px solid var(--line); background: var(--milk); border-radius: 20px; padding: 8px 6px; line-height: 1.2; }
 .item svg { width: 100%; height: 46px; overflow: visible; }

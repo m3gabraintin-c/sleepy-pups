@@ -4,7 +4,7 @@ import { monthView, weekView } from './calendar.js';
 import { checkInvite, keepSharing, setupKeep } from './keep.js';
 import { drawBook, drawJar, drawRecap, openOwnBook, setupProgress } from './progress.js';
 import { celebrate, clearTonight, clock, drawTonight, freshItems, morningAfter, say, setupTonight, sleepingSince } from './tonight.js';
-import { PREVIEW_BOX, SLOTS, WARDROBE } from './wardrobe.js';
+import { PREVIEW_BOX, SHELVES, SLOTS, WARDROBE } from './wardrobe.js';
 import {
   addDays, dayMinutes, formatMinutes, isoDate, nightMinutes, ON_TIME_STARS, onTime, parseDate, problemWith, starsFor, totalStars,
 } from './sleep.js';
@@ -19,6 +19,7 @@ let month = `${today.slice(0, 8)}01`;
 let stages; // 3D pups by profile id, once loaded
 let flatOnly = false; // 3D couldn't run, so use the flat drawings
 let shown = ''; // which saved entry the form was filled from
+let shelf = 'All'; // which part of the wardrobe is showing
 let shownFresh = ''; // the new wardrobe items already scrolled to
 
 function drawPups(stars) {
@@ -35,9 +36,9 @@ function drawPups(stars) {
     const stage = stages?.[p.id];
     stage?.update({ awake, label, ...Object.fromEntries(SLOTS.map((slot) => [slot, wearing(slot)[0]?.id])) });
     const picture = stage?.canvas ?? (flatOnly ? art('0 10 250 205', [
-      { id: `${p.pup}-body`, className: 'breathes' }, ...wearing('blanket'),
+      ...wearing('back'), { id: `${p.pup}-body`, className: 'breathes' }, ...wearing('outfit'), ...wearing('feet'), ...wearing('blanket'),
       { id: `${p.pup}-head` }, { id: `${p.pup}-${awake ? 'awake' : 'asleep'}` },
-      ...wearing('hat'), ...wearing('bed'), ...wearing('bedside'), ...wearing('overhead'),
+      ...wearing('neck'), ...wearing('hat'), ...wearing('bed'), ...wearing('bedside'), ...wearing('overhead'),
     ], label) : el('div', { className: 'stage waiting' }, 'z z z'));
     return el('figure', { className: awake ? 'pup awake' : 'pup asleep' }, picture,
       el('figcaption', {}, el('strong', {}, p.name), status));
@@ -93,12 +94,23 @@ function drawWardrobe(stars) {
   $('wardrobe-hint').textContent = `Tap to dress ${mine.name}`;
   const scrolled = $('wardrobe').scrollLeft;
   const fresh = freshItems();
+  if (fresh.length && shownFresh !== fresh.join()) shelf = 'All';
+  const slots = SHELVES.find(([name]) => name === shelf)[1];
+  $('shelves').replaceChildren(...SHELVES.map(([name], i) => el('button', {
+    type: 'button', 'aria-pressed': String(name === shelf),
+    onclick: () => {
+      shelf = name;
+      drawWardrobe(stars);
+      $('wardrobe').scrollLeft = 0;
+      $('shelves').children[i].focus({ preventScroll: true });
+    },
+  }, name)));
   $('wardrobe').replaceChildren(...WARDROBE.map((item) => {
     const locked = item.stars > stars;
     const worn = mine[item.type] === item.id;
     const isNew = !locked && !worn && fresh.includes(item.id);
     return el('button', {
-      type: 'button', className: locked ? 'item locked' : isNew ? 'item fresh' : 'item', disabled: locked, 'aria-pressed': String(worn && !locked),
+      type: 'button', className: locked ? 'item locked' : isNew ? 'item fresh' : 'item', disabled: locked, 'aria-pressed': String(worn && !locked), hidden: !slots.includes(item.type),
       onclick: async () => {
         try {
           await saveProfile(state.me, { [item.type]: worn ? null : item.id });
@@ -108,7 +120,7 @@ function drawWardrobe(stars) {
           $('wardrobe-hint').textContent = "That didn't save. Try again.";
         }
       },
-    }, art(PREVIEW_BOX[item.type], [{ id: item.id }]), el('span', { className: 'item-name' }, item.name),
+    }, art(item.box ?? PREVIEW_BOX[item.type], [{ id: item.id }]), el('span', { className: 'item-name' }, item.name),
     el('span', { className: 'small' }, locked ? `${item.stars} stars` : worn ? 'Wearing' : isNew ? 'New!' : 'Unlocked'));
   }));
   $('wardrobe').scrollLeft = scrolled;
