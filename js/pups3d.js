@@ -1,4 +1,4 @@
-// Biscuit and Plum in 3D: sculpted pups, with hats, blankets and beds built from simple shapes. Forward is +z, the ground is y = 0.
+// Biscuit and Plum in 3D: soft rounded pups, with hats, blankets and beds built from simple shapes. Forward is +z, the ground is y = 0.
 import * as THREE from 'three';
 
 const COLOR = {
@@ -60,69 +60,38 @@ function taper(points, radius, colorAt) {
   return mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
 }
 
-// The pups are sculpts baked by tools/bake_pups.py: a body and a head, painted in flat colours.
+// Biscuit and Plum are built from soft rounded shapes: a big head on a tiny body.
 // head is the neck the head nods around; hat sits on the crown; blanket is a dome over the body.
 // eyes and cheeks are placed on the face by aiming at it from the front: [x, y] for the right side, mirrored for the left.
-const SCULPTS = {
-  biscuit: { head: [0, 1.55, 0], hat: [0, 2.46, -0.35], hatSize: 1, turn: -0.55,
-    blanket: { size: [0.78, 1.0, 0.72, 2.6], at: [0, 0.22, -0.15] },
-    eyes: { at: [0.22, 2.44], size: [0.07, 0.085] }, cheeks: { at: [0.42, 2.03], size: [0.14, 0.085] },
-    mouth: [0, 1.84],
-    tag: [0, 1.36, 0.42] },
-  plum: { head: [0, 0.95, 0], hat: [0.2, 2.06, -0.05], hatSize: 1.05, turn: -0.25,
-    blanket: { size: [1.05, 0.82, 0.86, 2.4], at: [0, 0.02, 0.02] },
-    eyes: { at: [0.325, 1.28], size: [0.07, 0.09], centre: 0.02 }, cheeks: { at: [0.53, 1.14], size: [0.14, 0.085], centre: 0.02 },
-    mouth: [0.02, 1.05] },
+const FACE = { eyes: { at: [0.37, 1.5], size: [0.06, 0.078] }, cheeks: { at: [0.62, 1.32], size: [0.12, 0.07] }, mouth: [0, 1.25] };
+const PUPS = {
+  biscuit: { ...FACE, head: [0, 0.88, 0], hat: [0, 2.36, 0], hatSize: 1.2, turn: -0.3,
+    blanket: { size: [0.8, 0.8, 0.74, 2.4], at: [0, 0.02, 0] } },
+  plum: { ...FACE, head: [0, 0.88, 0], hat: [0, 2.36, 0], hatSize: 1.2, turn: -0.2,
+    blanket: { size: [0.8, 0.8, 0.74, 2.4], at: [0, 0.02, 0] } },
 };
 
-function readSculpt(buffer) {
-  const view = new DataView(buffer);
-  if (new TextDecoder().decode(buffer.slice(0, 4)) !== 'PUP2') throw new Error('Not a pup model');
-  let at = 8;
-  const color = new THREE.Color();
-  return Array.from({ length: view.getUint32(4, true) }, () => {
-    const vertices = view.getUint32(at, true);
-    const indices = view.getUint32(at + 4, true);
-    at += 8;
-    const position = Float32Array.from(new Int16Array(buffer, at, vertices * 3), (n) => n / 4000);
-    at += vertices * 6;
-    const normal = Float32Array.from(new Int8Array(buffer, at, vertices * 3), (n) => n / 127);
-    at += vertices * 3;
-    const srgb = new Uint8Array(buffer, at, vertices * 3);
-    const colors = new Float32Array(vertices * 3);
-    for (let i = 0; i < vertices; i++) {
-      color.setRGB(srgb[i * 3] / 255, srgb[i * 3 + 1] / 255, srgb[i * 3 + 2] / 255, THREE.SRGBColorSpace).toArray(colors, i * 3);
-    }
-    at += vertices * 3;
-    at += at % 2;
-    const index = new Uint16Array(buffer, at, indices).slice();
-    at = (at + indices * 2 + 3) & ~3;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setIndex(new THREE.BufferAttribute(index, 1));
-    return geometry;
-  });
-}
-
 // Unlit, so each colour stays flat like a drawing and the outline does the shaping.
-const skin = new THREE.MeshBasicMaterial({ vertexColors: true });
+const flats = {};
+const flat = (color) => (flats[color] ??= new THREE.MeshBasicMaterial({ color }));
 const ink = new THREE.MeshBasicMaterial({ color: COLOR.dusk, side: THREE.BackSide });
-
-const ink2 = new THREE.MeshBasicMaterial({ color: COLOR.dusk });
-const blush = new THREE.MeshBasicMaterial({ color: COLOR.cheek });
-const shineInk = new THREE.MeshBasicMaterial({ color: COLOR.white });
+const ink2 = flat(COLOR.dusk);
+const blush = flat('#F8B4C2');
 
 // A cartoon outline: a slightly puffed-up copy drawn inside out, so only its rim shows around the edges.
-function outlined(geometry, width = 0.034) {
+// Its thickness wavers a little, like a pen line.
+function soft(geometry, color, x = 0, y = 0, z = 0, turn = [0, 0, 0]) {
   const shell = geometry.clone();
   const { position, normal } = shell.attributes;
   for (let i = 0; i < position.count; i++) {
-    position.setXYZ(i, position.getX(i) + normal.getX(i) * width, position.getY(i) + normal.getY(i) * width, position.getZ(i) + normal.getZ(i) * width);
+    const [px, py, pz] = [position.getX(i), position.getY(i), position.getZ(i)];
+    const width = 0.036 * (1 + 0.22 * Math.sin(px * 9 + py * 7 + pz * 8));
+    position.setXYZ(i, px + normal.getX(i) * width, py + normal.getY(i) * width, pz + normal.getZ(i) * width);
   }
-  const line = new THREE.Mesh(shell, ink);
-  return group(mesh(geometry, skin), line);
+  const part = group(mesh(geometry, flat(color), 0, 0, 0), new THREE.Mesh(shell, ink));
+  part.position.set(x, y, z);
+  part.rotation.set(...turn);
+  return part;
 }
 
 // Where the face is at (x, y), looking at it along aim (straight in from the front unless the face slopes), and which way it faces there.
@@ -154,44 +123,80 @@ function features(head, { eyes, cheeks, mouth }) {
     if (eye) {
       const [w, h] = eyes.size;
       awake.add(decal(blob(w, h, 0.03), ink2, eye, 0.012));
-      // Two catchlights make the eyes sparkle.
-      for (const [dx, dy, r] of [[0.3, 0.35, 0.36], [-0.3, -0.35, 0.18]]) {
-        const shine = onFace(head, (eyes.centre ?? 0) + side * eyes.at[0] + dx * w, eyes.at[1] + dy * h, aim);
-        if (shine) awake.add(decal(blob(w * r, w * r, 0.012), shineInk, shine, 0.045));
-      }
+      const shine = onFace(head, side * eyes.at[0] + w * 0.25, eyes.at[1] + h * 0.35, aim);
+      if (shine) awake.add(decal(blob(w * 0.3, w * 0.3, 0.012), flat(COLOR.white), shine, 0.045));
       const lid = [-1, -0.5, 0, 0.5, 1].map((t) => onFace(head, (eyes.centre ?? 0) + side * eyes.at[0] + t * w * 1.6, eyes.at[1] - h * 0.3 + t * t * h * 0.6, aim));
       if (lid.every(Boolean)) asleep.add(line(lid.map(({ point, normal }) => point.clone().addScaledVector(normal, 0.012).toArray()), 0.018, ink2));
     }
     const cheek = onFace(head, (cheeks.centre ?? 0) + side * cheeks.at[0], cheeks.at[1]);
     if (cheek) parts.add(decal(blob(...cheeks.size, 0.02), blush, cheek, 0.004));
   }
+  const nose = onFace(head, mouth[0], mouth[1] + 0.11);
+  if (nose) parts.add(decal(blob(0.075, 0.05, 0.035), ink2, nose, 0.012));
   // A tiny two-bump smile under the nose.
-  const smile = [[-0.1, 0.02], [-0.05, -0.025], [0, 0.015], [0.05, -0.025], [0.1, 0.02]].map(([dx, dy]) => onFace(head, mouth[0] + dx, mouth[1] + dy));
+  const smile = [[-0.09, 0.015], [-0.045, -0.025], [0, 0.01], [0.045, -0.025], [0.09, 0.015]].map(([dx, dy]) => onFace(head, mouth[0] + dx, mouth[1] + dy));
   if (smile.every(Boolean)) parts.add(line(smile.map(({ point, normal }) => point.clone().addScaledVector(normal, 0.015).toArray()), 0.014, ink2));
   return { parts, awake, asleep };
 }
 
+const CREAM = '#FFF9F0';
+const MILK = '#F8F4FF';
+
+// Each pup's own head trimmings and outfit.
+const LOOKS = {
+  biscuit: {
+    fur: CREAM,
+    paws: CREAM,
+    outfit: COLOR.blush,
+    // Short petal ears and a pink curl on top.
+    head: () => [
+      ...[-1, 1].map((side) => soft(blob(0.3, 0.52, 0.17, 2.2), COLOR.rose, side * 0.98, 1.72, -0.06, [0, 0, side * 0.5])),
+      line([[0, 2.48, 0.05], [0.02, 2.66, 0.08], [0.16, 2.7, 0.08], [0.18, 2.6, 0.08], [0.1, 2.58, 0.08]], 0.028, 'rose'),
+    ],
+    // A pink romper with a star.
+    body: () => [starTag([0, 0.7, 0.53])],
+  },
+  plum: {
+    fur: MILK,
+    paws: MILK,
+    outfit: COLOR.mint,
+    // Long lop ears and a lemon bow.
+    head: () => [
+      ...[-1, 1].map((side) => soft(blob(0.23, 0.72, 0.15, 2.3), COLOR.violet, side * 1.04, 1.42, -0.04, [0, 0, side * 0.2])),
+      ...[-1, 1].map((side) => soft(blob(0.17, 0.12, 0.09, 2.4), COLOR.lemon, 0.42 + side * 0.15, 2.42, 0.22, [0, 0, side * 0.3 - 0.25])),
+      soft(blob(0.075, 0.075, 0.07), COLOR.lemon, 0.42, 2.42, 0.28),
+    ],
+    // Dotted mint pyjamas.
+    body: () => [[-0.27, 0.66], [0.24, 0.72], [0, 0.5], [-0.3, 0.36], [0.31, 0.42]].map(([x, y]) => {
+      const z = 0.48 * Math.max(0, 1 - Math.abs(x / 0.56) ** 2.3 - Math.abs((y - 0.56) / 0.5) ** 2.3) ** (1 / 2.3);
+      return mesh(blob(0.05, 0.05, 0.02), flat(COLOR.white), x, y, z + 0.004);
+    }),
+  },
+};
+
 function starTag(at) {
-  const tag = group(mesh(starShape(0.11), 'lemon'), ball(0.03, 'lemon', 0, 0.12, -0.02));
-  tag.children[0].geometry.center();
-  tag.position.set(...at);
-  tag.rotation.x = -0.25;
-  return tag;
+  const star = mesh(starShape(0.13), flat(COLOR.lemon));
+  star.geometry.center();
+  star.position.set(...at);
+  star.rotation.x = -0.2;
+  return star;
 }
 
-async function sculpt(kind) {
-  const response = await fetch(`models/${kind}.bin`);
-  if (!response.ok) throw new Error(`models/${kind}.bin: ${response.status}`);
-  const [bodyShape, headShape] = readSculpt(await response.arrayBuffer());
-  const { head: neck, hat, hatSize, turn, blanket, tag } = SCULPTS[kind];
-  const body = group(outlined(bodyShape));
-  const head = group(outlined(headShape));
-  const looks = features(head, SCULPTS[kind]); // placed while the head is still at the origin, in body coordinates
-  head.add(looks.parts);
+function build(kind) {
+  const { head: neck, hat, hatSize, turn, blanket } = PUPS[kind];
+  const look = LOOKS[kind];
+  const body = group(
+    soft(blob(0.56, 0.5, 0.48, 2.3), look.outfit, 0, 0.56, 0),
+    // Stubby arms and feet.
+    ...[-1, 1].map((side) => soft(blob(0.16, 0.27, 0.16), look.paws, side * 0.55, 0.6, 0.1, [-0.2, 0, side * 0.5])),
+    ...[-1, 1].map((side) => soft(blob(0.25, 0.17, 0.32, 2.3), look.paws, side * 0.29, 0.17, 0.2)),
+    soft(blob(0.15, 0.15, 0.15), look.paws, 0, 0.45, -0.52),
+    ...look.body());
+  const head = group(soft(blob(1.03, 0.82, 0.86, 2.35), look.fur, 0, 1.66, 0));
+  const looks = features(head, PUPS[kind]); // placed while the head is still at the origin, in body coordinates
+  head.add(...look.head(), looks.parts);
   head.children.forEach((child) => child.position.sub(new THREE.Vector3(...neck)));
   head.position.set(...neck);
-  head.scale.setScalar(1.16); // a bigger head reads as younger
-  if (tag) body.add(starTag(tag));
   const crown = new THREE.Vector3(...hat).sub(head.position);
   return { body, head, looks, crown, hatSize, turn, blanket, dozing: snores() };
 }
@@ -441,7 +446,7 @@ function discard(object) {
 
 // One pup on its own see-through canvas. Drag to turn it.
 export async function makeStage(kind) {
-  const pup = await sculpt(kind);
+  const pup = build(kind);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -464,7 +469,7 @@ export async function makeStage(kind) {
   scene.add(sun, ground);
 
   const animal = group(pup.body, pup.head);
-  pup.dozing.position.copy(pup.crown).add(pup.head.position).add(new THREE.Vector3(0.75, -0.2, 0.4));
+  pup.dozing.position.copy(pup.crown).add(pup.head.position).add(new THREE.Vector3(1.05, -0.1, 0.4));
   animal.add(pup.dozing);
   const turntable = group(animal);
   turntable.rotation.y = pup.turn;
