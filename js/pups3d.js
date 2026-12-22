@@ -60,55 +60,126 @@ function taper(points, radius, colorAt) {
   return mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
 }
 
-// The pups are sculpts baked by tools/bake_pups.py: a body and a head, coloured per vertex.
+// The pups are sculpts baked by tools/bake_pups.py: a body and a head, painted in flat colours.
 // head is the neck the head nods around; hat sits on the crown; blanket is a dome over the body.
+// eyes and cheeks are placed on the face by aiming at it from the front: [x, y] for the right side, mirrored for the left.
 const SCULPTS = {
   biscuit: { head: [0, 1.55, 0], hat: [0, 2.46, -0.35], hatSize: 1, turn: -0.55,
-    blanket: { size: [0.78, 1.0, 0.72, 2.6], at: [0, 0.22, -0.15] } },
+    blanket: { size: [0.78, 1.0, 0.72, 2.6], at: [0, 0.22, -0.15] },
+    eyes: { at: [0.22, 2.44], size: [0.085, 0.11] }, cheeks: { at: [0.4, 2.0], size: [0.11, 0.07] },
+    tag: [0, 1.36, 0.42] },
   plum: { head: [0, 0.95, 0], hat: [0.2, 2.06, -0.05], hatSize: 1.05, turn: -0.25,
-    blanket: { size: [1.05, 0.82, 0.86, 2.4], at: [0, 0.02, 0.02] } },
+    blanket: { size: [1.05, 0.82, 0.86, 2.4], at: [0, 0.02, 0.02] },
+    eyes: { at: [0.325, 1.28], size: [0.075, 0.1], centre: 0.02 }, cheeks: { at: [0.56, 1.14], size: [0.1, 0.065], centre: 0.02 } },
 };
 
 function readSculpt(buffer) {
   const view = new DataView(buffer);
-  if (new TextDecoder().decode(buffer.slice(0, 4)) !== 'PUP1') throw new Error('Not a pup model');
+  if (new TextDecoder().decode(buffer.slice(0, 4)) !== 'PUP2') throw new Error('Not a pup model');
   let at = 8;
+  const color = new THREE.Color();
   return Array.from({ length: view.getUint32(4, true) }, () => {
     const vertices = view.getUint32(at, true);
     const indices = view.getUint32(at + 4, true);
     at += 8;
     const position = Float32Array.from(new Int16Array(buffer, at, vertices * 3), (n) => n / 4000);
     at += vertices * 6;
-    const color = new THREE.Color();
+    const normal = Float32Array.from(new Int8Array(buffer, at, vertices * 3), (n) => n / 127);
+    at += vertices * 3;
+    const srgb = new Uint8Array(buffer, at, vertices * 3);
     const colors = new Float32Array(vertices * 3);
-    new Uint8Array(buffer, at, vertices * 3).forEach((n, i) => { colors[i] = n / 255; });
-    for (let i = 0; i < vertices; i++) colors.set(color.setRGB(...colors.subarray(i * 3, i * 3 + 3), THREE.SRGBColorSpace).toArray(), i * 3);
+    for (let i = 0; i < vertices; i++) {
+      color.setRGB(srgb[i * 3] / 255, srgb[i * 3 + 1] / 255, srgb[i * 3 + 2] / 255, THREE.SRGBColorSpace).toArray(colors, i * 3);
+    }
     at += vertices * 3;
     at += at % 2;
     const index = new Uint16Array(buffer, at, indices).slice();
     at = (at + indices * 2 + 3) & ~3;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geometry.setIndex(new THREE.BufferAttribute(index, 1));
-    geometry.computeVertexNormals();
     return geometry;
   });
 }
 
 const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+const ink = new THREE.MeshBasicMaterial({ color: COLOR.dusk, side: THREE.BackSide });
+
+// A cartoon outline: a slightly puffed-up copy drawn inside out, so only its rim shows around the edges.
+function outlined(geometry, width = 0.016) {
+  const shell = geometry.clone();
+  const { position, normal } = shell.attributes;
+  for (let i = 0; i < position.count; i++) {
+    position.setXYZ(i, position.getX(i) + normal.getX(i) * width, position.getY(i) + normal.getY(i) * width, position.getZ(i) + normal.getZ(i) * width);
+  }
+  const line = new THREE.Mesh(shell, ink);
+  return group(mesh(geometry, skin), line);
+}
+
+// Where the face is at (x, y), looking at it along aim (straight in from the front unless the face slopes), and which way it faces there.
+function onFace(target, x, y, aim = [0, 0, -1]) {
+  const direction = new THREE.Vector3(...aim).normalize();
+  const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 0).addScaledVector(direction, -5), direction);
+  const [hit] = ray.intersectObject(target, true);
+  if (!hit) return null;
+  return { point: hit.point, normal: hit.face.normal.clone().transformDirection(hit.object.matrixWorld) };
+}
+
+// Something flat-ish stuck onto the face, turned to lie along it.
+function decal(geometry, material, { point, normal }, lift = 0.004) {
+  const m = mesh(geometry, material);
+  m.position.copy(point).addScaledVector(normal, lift);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+  m.castShadow = false;
+  return m;
+}
+
+function features(head, { eyes, cheeks }) {
+  const aim = eyes.aim;
+  head.updateMatrixWorld(true);
+  const awake = new THREE.Group();
+  const asleep = new THREE.Group();
+  const parts = group(awake, asleep);
+  for (const side of [-1, 1]) {
+    const eye = onFace(head, (eyes.centre ?? 0) + side * eyes.at[0], eyes.at[1], aim);
+    if (eye) {
+      const [w, h] = eyes.size;
+      awake.add(decal(blob(w, h, 0.035), 'dusk', eye, 0.01));
+      const shine = onFace(head, (eyes.centre ?? 0) + side * eyes.at[0] + w * 0.35, eyes.at[1] + h * 0.4, aim);
+      if (shine) awake.add(decal(blob(w * 0.35, w * 0.35, 0.02), 'white', shine, 0.04));
+      const lid = [-1, -0.5, 0, 0.5, 1].map((t) => onFace(head, (eyes.centre ?? 0) + side * eyes.at[0] + t * w * 1.1, eyes.at[1] - h * 0.3 + t * t * h * 0.4, aim));
+      if (lid.every(Boolean)) asleep.add(line(lid.map(({ point, normal }) => point.clone().addScaledVector(normal, 0.012).toArray()), 0.02, 'dusk'));
+    }
+    const cheek = onFace(head, (cheeks.centre ?? 0) + side * cheeks.at[0], cheeks.at[1]);
+    if (cheek) parts.add(decal(blob(...cheeks.size, 0.02), 'cheek', cheek, 0.004));
+  }
+  return { parts, awake, asleep };
+}
+
+function starTag(at) {
+  const tag = group(mesh(starShape(0.11), 'lemon'), ball(0.03, 'lemon', 0, 0.12, -0.02));
+  tag.children[0].geometry.center();
+  tag.position.set(...at);
+  tag.rotation.x = -0.25;
+  return tag;
+}
 
 async function sculpt(kind) {
   const response = await fetch(`models/${kind}.bin`);
   if (!response.ok) throw new Error(`models/${kind}.bin: ${response.status}`);
   const [bodyShape, headShape] = readSculpt(await response.arrayBuffer());
-  const { head: neck, hat, hatSize, turn, blanket } = SCULPTS[kind];
-  headShape.translate(-neck[0], -neck[1], -neck[2]);
-  const body = group(mesh(bodyShape, skin));
-  const head = group(mesh(headShape, skin));
+  const { head: neck, hat, hatSize, turn, blanket, tag } = SCULPTS[kind];
+  const body = group(outlined(bodyShape));
+  const head = group(outlined(headShape));
+  const looks = features(head, SCULPTS[kind]); // placed while the head is still at the origin, in body coordinates
+  head.add(looks.parts);
+  head.children.forEach((child) => child.position.sub(new THREE.Vector3(...neck)));
   head.position.set(...neck);
+  if (tag) body.add(starTag(tag));
   const crown = new THREE.Vector3(...hat).sub(head.position);
-  return { body, head, crown, hatSize, turn, blanket, dozing: snores() };
+  return { body, head, looks, crown, hatSize, turn, blanket, dozing: snores() };
 }
 
 // Little z's that float up while a pup sleeps.
@@ -394,6 +465,7 @@ export async function makeStage(kind) {
     pup.body.scale.y = 1 + breath * 0.015;
     pup.head.position.y = headY + breath * 0.012;
     pup.head.rotation.set(asleep ? 0.05 : 0, 0, asleep ? 0 : Math.sin(s * 1.3) * 0.05);
+    pup.looks.awake.scale.y = !asleep && s % 4 > 3.88 ? 0.1 : 1; // blink
     pup.dozing.children.forEach((z, i) => { // each z drifts up and fades, one after another
       const t = (s / 3 + i / 3) % 1;
       z.position.set(t * 0.35, t * 0.9, 0);
@@ -438,6 +510,8 @@ export async function makeStage(kind) {
       canvas.setAttribute('aria-label', label);
       asleep = !awake;
       pup.dozing.visible = !awake;
+      pup.looks.awake.visible = awake;
+      pup.looks.asleep.visible = !awake;
       const next = { hat, cover, bed, bedside, overhead };
       for (const [slot, id] of Object.entries(next)) {
         if (worn[slot]?.id === id) continue;
