@@ -16,6 +16,10 @@ In the browser you log them in. Save a backup now and then, because clearing the
 
 To see the same jar on two phones, make a shared link under More > "Two phones" and open it, or paste it, on the other one. There's no login: anyone with the link can read and change the jar. The shared copy is kept in Supabase, set up by `supabase/sync.sql`. A free Supabase project is paused after a week without use, and has to be restored from the Supabase dashboard before sharing works again.
 
+## Names
+
+Tap a pup's name, or go to More > "Pup names", to change it. A new name shows on both phones when you share a jar. Leave it empty to get the first name back.
+
 ## Offline
 
 `sw.js` keeps a copy of the app on the phone, so it opens at once and works with no signal. After an update, the first open still shows the old copy and offers a Refresh button. Add any new app file to the list at the top of `sw.js`. It's switched off on `localhost`, so what you see while working on the app is what's on disk.

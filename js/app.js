@@ -1,4 +1,4 @@
-import { load, saveEntry, saveMe, saveProfile, setSleeping } from './db.js';
+import { load, NAME_MAX, renamePup, saveEntry, saveMe, saveProfile, setSleeping } from './db.js';
 import { art, el } from './dom.js';
 import { monthView, weekView } from './calendar.js';
 import { checkInvite, keepSharing, setupKeep } from './keep.js';
@@ -41,7 +41,7 @@ function drawPups(stars) {
       ...wearing('neck'), ...wearing('hat'), ...wearing('bed'), ...wearing('bedside'), ...wearing('overhead'),
     ], label) : el('div', { className: 'stage waiting' }, 'z z z'));
     return el('figure', { className: awake ? 'pup awake' : 'pup asleep' }, picture,
-      el('figcaption', {}, el('strong', {}, p.name), status));
+      el('figcaption', {}, el('button', { type: 'button', className: 'rename', 'aria-label': `Rename ${p.name}`, onclick: () => openNames(p.id) }, p.name), status));
   }));
   $('hello').textContent = sleepingSince(state.me)
     ? 'Sleep tight. Tap Good morning when you wake.' : 'Tap Goodnight when you turn in.';
@@ -201,6 +201,41 @@ function showTab(name) {
   window.scrollTo(0, 0);
 }
 
+// The pups' names in the page itself, and in the form that changes them.
+function drawNames() {
+  for (const { id, name } of state.data.profiles) {
+    document.querySelector(`#who input[value=${id}] + span`).textContent = name;
+    document.querySelector(`#whoami button[value=${id}]`).textContent = name;
+    const input = $(`name-${id}`);
+    // Leave a half-typed name alone when the other phone's changes arrive.
+    if (input.value === input.defaultValue) input.value = name;
+    input.defaultValue = name;
+  }
+}
+
+function openNames(id) {
+  showTab('more');
+  $('names').scrollIntoView();
+  $(`name-${id}`).focus({ preventScroll: true });
+  $(`name-${id}`).select();
+}
+
+async function submitNames(event) {
+  event.preventDefault();
+  try {
+    for (const { id } of state.data.profiles) {
+      const input = $(`name-${id}`);
+      if (input.value === input.defaultValue) continue;
+      await renamePup(id, input.value);
+      input.value = input.defaultValue; // saved, so drawing can show it as it was kept
+    }
+    await changed();
+    $('names-status').textContent = `Say hello to ${state.data.profiles.map((p) => p.name).join(' and ')}.`;
+  } catch {
+    $('names-status').textContent = "That didn't save. Try again.";
+  }
+}
+
 // One phone for two keeps the switch at hand. Once each has their own phone, it moves out of the way.
 function placeSwitch() {
   const home = $(state.data.sync ? 'who-more' : 'who-top');
@@ -217,6 +252,7 @@ async function draw() {
   const stars = totalStars(state.data.entries);
   document.body.dataset.me = profile(state.me).pup;
   placeSwitch();
+  drawNames();
   drawPups(stars);
   drawTonight();
   drawJar(stars);
@@ -296,6 +332,8 @@ async function start() {
 
   $('date').max = today;
   $('log').addEventListener('submit', submit);
+  $('names').addEventListener('submit', submitNames);
+  for (const input of $('names').querySelectorAll('input')) input.maxLength = NAME_MAX;
   $('log').addEventListener('input', (e) => (e.target.id === 'date' ? fillForm() : drawTotal()));
   $('earlier').addEventListener('click', () => move(-1));
   $('later').addEventListener('click', () => move(1));

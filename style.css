@@ -30,14 +30,22 @@ header { text-align: center; }
 .pup svg, #jar svg { display: block; width: 100%; overflow: visible; }
 .stage { display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y; }
 .stage:active { cursor: grabbing; }
+/* A long name can break anywhere, so it never pushes the page wider. */
+.pup figcaption, .day-entry, .postcard, #wardrobe-hint, #legend, #book-count, #book-pups button, #note-form, #owner, #whoami { overflow-wrap: anywhere; }
+#wardrobe-hint { min-width: 0; }
+#tab-dreams .row { flex-wrap: wrap; }
+.rename { border: 0; background: none; margin: -10px 0; padding: 10px 0; font-weight: 800; text-decoration: underline dotted; text-underline-offset: 4px; }
+#names .field { grid-template-columns: auto minmax(0, 200px); justify-content: space-between; }
+#names input { width: 100%; }
+#names-status:empty { display: none; }
 .asleep .breathes { animation: breathe 4s ease-in-out infinite; transform-origin: 140px 160px; }
 .awake svg { animation: stretch .6s ease-out; transform-origin: 50% 80%; }
 @keyframes breathe { 50% { transform: scaleY(1.035); } }
 @keyframes stretch { 40% { transform: scale(1.05, .95); } 70% { transform: scale(.98, 1.03); } }
 
-.switch { border: 0; padding: 0; margin: 0; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.switch { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .switch legend { float: left; margin-right: 4px; padding: 0; }
-.switch label { position: relative; }
+.switch label { position: relative; max-width: 100%; overflow-wrap: anywhere; }
 .switch span { display: block; padding: 9px 18px; border-radius: 99px; border: 2px solid var(--line); background: var(--milk); font-weight: 700; }
 .switch input:checked + span { background: var(--pup); border-color: var(--dusk); }
 .switch input:focus-visible + span { outline: 3px solid var(--dusk); outline-offset: 2px; }
@@ -85,7 +93,7 @@ progress::-moz-progress-bar { background: #6FB795; }
 
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tabs { display: flex; background: var(--sky); border-radius: 99px; padding: 4px; }
-.tabs button { border: 0; background: none; border-radius: 99px; padding: 8px 16px; font-weight: 700; }
+.tabs button { border: 0; background: none; border-radius: 99px; padding: 8px 16px; font-weight: 700; min-width: 0; }
 .tabs [aria-pressed=true] { background: var(--mint); }
 .arrow { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--sky); font-size: 1.6rem; line-height: 1; }
 .arrow:disabled { opacity: .35; cursor: default; }

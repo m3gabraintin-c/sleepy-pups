@@ -1,14 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg"><defs>
-<g id="plum-body" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#CFC3EA">
+<g id="plum-body" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#fff">
   <path d="M62 150C58 110 92 74 148 74C198 74 224 104 218 142C216 160 196 168 184 154C178 146 166 142 148 144C124 146 104 160 84 163C70 164 63 160 62 150Z"/>
-  <path d="M185 154C188 138 210 132 218 142C216 160 196 168 185 154Z" fill="#EFE9FB"/>
-  <path d="M116 86q12 28 2 64M146 77q12 30 5 64M178 82q6 30-8 60" fill="none" stroke="#A693D3"/>
+  <path d="M185 154C188 138 210 132 218 142C216 160 196 168 185 154Z"/>
 </g>
-<g id="plum-head" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#CFC3EA">
+<g id="plum-head" stroke="#4B4160" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#fff">
   <path d="M104 146l16 20-14 5-10-20Z" fill="#A9DBC2"/><path d="M52 130Q85 152 118 130L121 143Q85 166 49 143Z" fill="#BFE6D3"/>
   <path d="M45 104Q44 68 85 66Q126 68 125 104Q124 138 85 138Q46 138 45 104Z"/>
   <path d="M54 74Q32 78 28 102Q20 116 29 128Q37 138 45 127Q54 112 56 92Z" fill="#B3A2DA"/><path d="M116 74Q138 78 142 102Q150 116 141 128Q133 138 125 127Q116 112 114 92Z" fill="#B3A2DA"/>
-  <path d="M54 84Q60 62 85 62Q110 62 116 84Q110 95 104 85Q98 99 90 87Q84 101 76 88Q68 98 64 85Q58 93 54 84Z" fill="#EFE9FB" stroke-width="3"/>
+  <path d="M54 84Q60 62 85 62Q110 62 116 84Q110 95 104 85Q98 99 90 87Q84 101 76 88Q68 98 64 85Q58 93 54 84Z" stroke-width="3"/>
   <g fill="#EBA5C6" stroke="none" opacity=".7"><ellipse cx="62" cy="117" rx="6" ry="4.5"/><ellipse cx="108" cy="117" rx="6" ry="4.5"/></g>
   <ellipse cx="85" cy="114" rx="5" ry="3.5" fill="#4B4160"/><path d="M78 122q7 6 14 0" fill="none" stroke-width="3"/>
 </g>

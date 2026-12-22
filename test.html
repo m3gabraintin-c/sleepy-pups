@@ -4,6 +4,8 @@
 import {
   addDays, cardAt, dayMinutes, formatMinutes, nightMinutes, nightsInOrder, onTime, problemWith, recap, starsFor, streak, totalStars, weekStart,
 } from './js/sleep.js';
+import { clean } from './js/db.js';
+const named = (name, at = 5) => clean({ kind: 'profile', id: 'plum', at: 9, value: { name, named: at } }).value.name;
 const e = (user, bed, wake, nap = 0, date = '2026-01-10') => ({ user, date, bed, wake, nap, note: '' });
 const bad = (entry) => Boolean(problemWith(entry, '2026-01-10'));
 const goal = (bed, target) => ({ ...e('a', bed, '07:00'), target });
@@ -51,6 +53,10 @@ const checks = [
   ['then they repeat', JSON.stringify(cardAt(120, 5)), cards[0]],
   ['old dates logged later go last', nightsInOrder([{ ...nights([1])[0], first: 2 }, { ...nights([9])[0], first: 1 }], 'a')[1].date, '2026-01-01'],
   ['best bedtime found', recap(moods, 'a', '2026-01-10').best, 'between 10 and 11 pm'],
+  ['a new name is kept', named('Mochi'), 'Mochi'],
+  ['names are tidied and cut to 12', named('  Sir   Snoozes  A Lot'), 'Sir Snoozes'],
+  ['a blank name is ignored', named('  '), undefined],
+  ['an undated name is ignored', named('Mochi', null), undefined],
   ['too few moods to say', recap(moods.slice(0, 4), 'a', '2026-01-10').best, null],
 ];
 const failed = checks.filter(([, got, want]) => got !== want);
