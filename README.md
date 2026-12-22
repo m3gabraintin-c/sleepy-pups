@@ -1,18 +1,24 @@
 # Two sleepy pups
 
-A little sleep tracker for two. Log your sleep, fill a shared jar with stars, and unlock outfits for your pups.
+A little sleep tracker for two. Tap Goodnight and Good morning (or type your times in), fill a shared jar with stars, dress your pups and collect the postcards they dream up.
 
 Open it at https://m3gabraintin-c.github.io/sleepy-pups/
 
-It's plain HTML, CSS and JavaScript on GitHub Pages. No accounts and no setup. Pushing to `main` updates the site.
+It's plain HTML, CSS and JavaScript on GitHub Pages. No accounts. Pushing to `main` updates the site.
+
+## Stars
+
+1 per full hour (up to 9 a day each), 2 for getting to bed within 30 minutes of your goal, 3 when you both get 7 hours, and 10 when you have 10 good nights between you from Monday to Sunday.
 
 ## Where entries are saved
 
-In the browser you log them in, and nowhere else. Two phones won't show each other's entries, and clearing the browser's data deletes them.
+In the browser you log them in. Save a backup now and then, because clearing the browser's data deletes them.
+
+To see the same jar on two phones, make a shared link under "Two phones" and open it, or paste it, on the other one. There's no login: anyone with the link can read and change the jar. The shared copy is kept in Supabase, set up by `supabase/sync.sql`. A free Supabase project is paused after a week without use, and has to be restored from the Supabase dashboard before sharing works again.
 
 ## On your phone
 
-Open the site and use Share (iPhone) or the browser menu (Android) to add it to the home screen. Do this before logging anything, because on iPhone the home screen version keeps its own entries, separate from Safari.
+Open the site and use Share (iPhone) or the browser menu (Android) to add it to the home screen. Do this before logging anything, because on iPhone the home screen version keeps its own entries, separate from Safari. A shared link opens in Safari, so to join from the home screen version, paste the link under "Two phones".
 
 ## Working on it
 
@@ -20,4 +26,4 @@ Open the site and use Share (iPhone) or the browser menu (Android) to add it to 
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000, or http://localhost:8000/test.html to check the sleep and star maths.
+Then open http://localhost:8000, or http://localhost:8000/test.html to check the sleep, star and streak maths.

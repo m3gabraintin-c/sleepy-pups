@@ -36,14 +36,54 @@
     </header>
 
     <div id="app" hidden>
+    <section class="card inbox" id="inbox" hidden>
+      <p id="inbox-text"></p>
+      <button type="button" class="pill" id="inbox-done">Got it</button>
+    </section>
+    <section class="card inbox" id="joining" hidden>
+      <h2>Join the shared jar?</h2>
+      <p>This phone's sleep log gets added to it, and both phones see everything in it.</p>
+      <div class="buttons"><button type="button" class="pill go" id="join-yes">Join</button><button type="button" class="pill" id="join-no">Not now</button></div>
+    </section>
+
     <fieldset class="switch">
       <legend>Logging as</legend>
       <label><input type="radio" name="me" value="biscuit"><span>Biscuit</span></label>
       <label><input type="radio" name="me" value="plum"><span>Plum</span></label>
     </fieldset>
 
+    <section class="card tight" aria-label="Tonight">
+      <button type="button" class="main" id="sleep-button">Goodnight</button>
+      <p id="sleep-since" class="centre" hidden></p>
+      <button type="button" class="quiet" id="sleep-cancel" hidden>Not asleep after all</button>
+      <p id="morning" class="centre" role="status"></p>
+      <fieldset class="plain" id="morning-moods" hidden><legend>How rested do you feel?</legend><div class="faces"></div></fieldset>
+      <div id="reveal"></div>
+    </section>
+
+    <section class="card tight" aria-labelledby="wardrobe-title">
+      <h2 id="wardrobe-title">Wardrobe</h2>
+      <p id="wardrobe-hint" class="small"></p>
+      <div id="wardrobe"></div>
+    </section>
+
+    <section class="card" aria-labelledby="bedtime-title">
+      <h2 id="bedtime-title">Bedtime</h2>
+      <label class="field">Bedtime goal <input type="time" id="target"></label>
+      <p id="target-hint" class="small"></p>
+      <div class="buttons" id="reminders" hidden>
+        <button type="button" class="pill" id="remind-file">Add a calendar reminder</button>
+        <a class="pill" id="remind-google" target="_blank" rel="noopener">Use Google Calendar</a>
+      </div>
+      <form id="note-form">
+        <label for="message">Goodnight note for <span id="note-to"></span></label>
+        <div class="send"><input id="message" maxlength="140" autocomplete="off"><button class="pill">Send</button></div>
+        <p class="small" id="note-status" role="status"></p>
+      </form>
+    </section>
+
     <form id="log" class="card" novalidate>
-      <h2>How did you sleep?</h2>
+      <h2>Log or fix a night</h2>
       <label class="field">Morning of <input type="date" id="date" required></label>
       <div id="times">
         <label class="field">Went to bed <input type="time" id="bed"></label>
@@ -62,8 +102,11 @@
 
     <section class="card jar-card" aria-labelledby="jar-title">
       <div id="jar"></div>
-      <div><h2 id="jar-title">Our star jar</h2><p id="star-count"></p><p id="star-next"></p>
+      <div class="jar-text"><h2 id="jar-title">Our star jar</h2><p id="star-count"></p><p id="star-next"></p>
         <p class="small">1 star per full hour, up to 9 a day each. 3 extra when you both get 7 hours.</p></div>
+      <div class="wide"><p>Together this week: <strong id="week-count"></strong></p><progress id="week-bar" aria-label="Good nights this week"></progress><p class="small" id="week-hint"></p></div>
+      <div class="wide" id="streaks"></div>
+      <p class="small wide">A streak counts logged nights, and two missed nights a week won't break it.</p>
     </section>
 
     <section class="card" aria-labelledby="calendar-title">
@@ -75,14 +118,44 @@
       <div id="day"></div>
     </section>
 
-    <section class="card" aria-labelledby="wardrobe-title">
-      <h2 id="wardrobe-title">Wardrobe</h2>
-      <p id="wardrobe-hint" class="small"></p>
-      <div id="wardrobe"></div>
+    <section class="card" aria-labelledby="recap-title">
+      <h2 id="recap-title">Last 7 nights</h2>
+      <div id="recap"></div>
+    </section>
+
+    <section class="card" aria-labelledby="book-title">
+      <h2 id="book-title">Dream book</h2>
+      <p id="book-count" class="small"></p>
+      <div id="book"></div>
+      <button type="button" class="pill" id="book-more" hidden></button>
+    </section>
+
+    <section class="card" id="keep-card" aria-labelledby="keep-title">
+      <h2 id="keep-title">Two phones</h2>
+      <div id="sync-off">
+        <p class="small">Share one jar between two phones. No login: you get a private link, and your entries and notes are stored online.</p>
+        <button type="button" class="pill go" id="sync-start">Make a shared link</button>
+        <form id="paste-form">
+          <label for="paste">Got a link from the other phone?</label>
+          <div class="send"><input id="paste" autocomplete="off" placeholder="Paste it here"><button class="pill">Join</button></div>
+        </form>
+      </div>
+      <div id="sync-on" hidden>
+        <p id="sync-state" class="small" role="status"></p>
+        <input id="link" readonly aria-label="Your shared link">
+        <div class="buttons"><button type="button" class="pill go" id="link-send">Send the link</button><button type="button" class="pill" id="sync-stop">Stop sharing</button></div>
+      </div>
+      <p id="join-status" class="small" role="status"></p>
+      <h3>Backup</h3>
+      <div class="buttons">
+        <button type="button" class="pill" id="backup-save">Save a backup</button>
+        <label class="pill">Restore a backup<input type="file" id="backup-file" accept=".json,application/json"></label>
+      </div>
+      <p id="backup-status" class="small" role="status"></p>
     </section>
 
     </div>
-    <footer class="small">Saved on this device only. Clearing your browser data deletes it.</footer>
+    <footer class="small" id="kept">Saved on this device only. Clearing your browser data deletes it.</footer>
   </main>
 </body>
 </html>

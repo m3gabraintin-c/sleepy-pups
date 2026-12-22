@@ -1,9 +1,19 @@
 <!DOCTYPE html>
 <html lang="en"><meta charset="utf-8"><title>Sleep maths checks</title><pre id="out">Running</pre>
 <script type="module">
-import { addDays, dayMinutes, formatMinutes, nightMinutes, problemWith, starsFor, totalStars } from './js/sleep.js';
+import {
+  addDays, cardAt, dayMinutes, formatMinutes, nightMinutes, nightsInOrder, onTime, problemWith, recap, starsFor, streak, totalStars, weekStart,
+} from './js/sleep.js';
 const e = (user, bed, wake, nap = 0, date = '2026-01-10') => ({ user, date, bed, wake, nap, note: '' });
 const bad = (entry) => Boolean(problemWith(entry, '2026-01-10'));
+const goal = (bed, target) => ({ ...e('a', bed, '07:00'), target });
+// `days` are January 2026 dates that have a night logged.
+const nights = (days) => days.map((d) => e('a', '23:00', '07:00', 0, `2026-01-${String(d).padStart(2, '0')}`));
+const week = (days) => days.flatMap((d) => ['a', 'b'].map((u) => e(u, '23:00', '06:00', 0, `2026-01-${String(d).padStart(2, '0')}`)));
+const cards = Array.from({ length: 120 }, (_, i) => JSON.stringify(cardAt(i, 5)));
+const rated = (bed, mood, date) => ({ ...e('a', bed, '07:00', 0, date), mood });
+const moods = [rated('22:30', 4, '2026-01-01'), rated('22:40', 4, '2026-01-02'), rated('22:15', 3, '2026-01-03'),
+  rated('00:30', 1, '2026-01-04'), rated('01:00', 2, '2026-01-05'), rated('00:10', 1, '2026-01-06')];
 const checks = [
   ['crosses midnight', nightMinutes(e('a', '23:30', '07:15')), 465],
   ['starts after midnight', nightMinutes(e('a', '00:30', '07:00')), 390],
@@ -23,6 +33,25 @@ const checks = [
   ['future date', bad(e('a', '23:00', '07:00', 0, '2026-01-11')), true],
   ['short nap reads well', formatMinutes(45), '45 min'],
   ['dates cross a year', addDays('2026-01-01', -1), '2025-12-31'],
+  ['30 minutes late is on time', onTime(goal('23:00', '22:30')), true],
+  ['31 minutes late is not', onTime(goal('23:01', '22:30')), false],
+  ['on time across midnight', onTime(goal('00:10', '23:50')), true],
+  ['no goal, no bonus', starsFor(goal('23:00', null)), 8],
+  ['goal adds 2 stars', starsFor(goal('23:00', '23:00')), 10],
+  ['weeks start on Monday', weekStart('2026-01-11'), '2026-01-05'],
+  // Jan 5 to 9 2026 is Monday to Friday. Five shared nights are 10 good nights.
+  ['weekly goal pays once', totalStars(week([5, 6, 7, 8, 9])), 5 * 17 + 10],
+  ['not yet at the weekly goal', totalStars(week([5, 6, 7, 8])), 4 * 17],
+  ['two rest nights keep a streak', streak(nights([1, 2, 5, 6, 7]), 'a', '2026-01-07').count, 5],
+  ['three misses end it', streak(nights([1, 2, 6, 7]), 'a', '2026-01-07').count, 2],
+  ['today not logged is not a miss', streak(nights([4, 5, 6]), 'a', '2026-01-07').count, 3],
+  ['last 7 counted', streak(nights([1, 2, 5, 6, 7]), 'a', '2026-01-07').week, 5],
+  ['no nights, no streak', streak([], 'a', '2026-01-07').count, 0],
+  ['120 different postcards', new Set(cards).size, 120],
+  ['then they repeat', JSON.stringify(cardAt(120, 5)), cards[0]],
+  ['old dates logged later go last', nightsInOrder([{ ...nights([1])[0], first: 2 }, { ...nights([9])[0], first: 1 }], 'a')[1].date, '2026-01-01'],
+  ['best bedtime found', recap(moods, 'a', '2026-01-10').best, 'between 10 and 11 pm'],
+  ['too few moods to say', recap(moods.slice(0, 4), 'a', '2026-01-10').best, null],
 ];
 const failed = checks.filter(([, got, want]) => got !== want);
 document.getElementById('out').textContent = failed.length
