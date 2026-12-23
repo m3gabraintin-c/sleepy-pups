@@ -114,8 +114,8 @@ async function goodMorning() {
   state.rollDay();
   await setSleeping(me, null);
   const { entry } = found;
+  undo = { since: start.toISOString(), date: entry?.date, before: entry && find(me, entry.date) };
   if (entry) {
-    undo = { since: start.toISOString(), date: entry.date, before: find(me, entry.date) };
     await save(entry);
   }
   say({
@@ -134,7 +134,7 @@ async function backToSleep() {
   const { since, date, before } = undo;
   clearTonight();
   if (before) await saveEntry(before);
-  else await deleteEntry(state.me, date);
+  else if (date) await deleteEntry(state.me, date);
   await setSleeping(state.me, since);
   await changed();
 }
