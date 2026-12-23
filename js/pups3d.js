@@ -82,6 +82,8 @@ const PUPS = {
     blanket: { size: [0.8, 0.8, 0.74, 2.4], at: [0, 0.02, 0] } },
 };
 
+const CREAM = '#FFF9F0';
+
 // Unlit, so each colour stays flat like a drawing and the outline does the shaping.
 const flats = {};
 const flat = (color) => (flats[color] ??= new THREE.MeshBasicMaterial({ color }));
@@ -245,6 +247,18 @@ function stamp(draw) {
   draw(c);
   return new THREE.CanvasTexture(canvas);
 }
+// A soft round light, bright in the middle.
+function glowMap() {
+  return stamp((c) => {
+    const fade = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fade.addColorStop(0, '#fff');
+    fade.addColorStop(1, '#000');
+    c.fillStyle = fade;
+    c.fillRect(0, 0, 64, 64);
+  });
+}
+const LAMPS = ['nightlight', 'fireflies'];
+
 // Hearts for a petted pup, stars for a night well slept.
 function sparks() {
   const heart = stamp((c) => {
@@ -318,6 +332,7 @@ function fabric(id) {
 
 function blanket(id, { size, at }) {
   if (COVERS[id]) return COVERS[id]();
+  if (id === 'plain') return mesh(blob(...size, 0.56), new THREE.MeshStandardMaterial({ color: COLOR.sky, roughness: 0.95, side: THREE.DoubleSide }), ...at);
   const geometry = blob(...size, 0.56);
   const { position, uv } = geometry.attributes;
   const repeat = id === 'gingham' ? 2.4 : 1.3;
@@ -716,6 +731,10 @@ const COVERS = {
 
 // Each bed says how high it lifts the pup. One that rocks takes the pup with it.
 const BEDS = {
+  // For a pup that's tucked in and hasn't earned a bed yet.
+  cushion() {
+    return { bed: group(soft(blob(1.3, 0.24, 1.05, 2.8), COLOR.lilac, 0, 0.24, 0), mesh(blob(1.02, 0.08, 0.8, 2.6), flat(COLOR.pale), 0, 0.45, 0)), lift: 0.36 };
+  },
   teaparty() {
     const lathe = (points, material, y = 0) => mesh(new THREE.LatheGeometry(new THREE.SplineCurve(points.map((p) => new THREE.Vector2(...p))).getPoints(60), 72), material, 0, y, -0.1);
     const china = new THREE.MeshStandardMaterial({ color: '#FFF1F3', roughness: 0.35, side: THREE.DoubleSide });
@@ -1053,8 +1072,27 @@ export async function makeStage(kind) {
   turntable.rotation.y = pup.turn;
   scene.add(turntable);
   const headY = pup.head.position.y;
+  // Lights off: a sheet of dusk multiplied over whatever has been drawn, leaving the see-through parts alone.
+  // Lamps are drawn after it, so they stay bright, and the ones that shine warm the pup beside them.
+  const sheet = (color, blending) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, ...blending }));
+    m.visible = false;
+    camera.add(m);
+    return m;
+  };
+  scene.add(camera);
+  const dusk = sheet('#CFCDF1', { blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  dusk.position.z = -3;
+  dusk.renderOrder = 500;
+  const lamplight = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap(), color: '#7A5426', transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+  lamplight.renderOrder = 501;
+  lamplight.visible = false;
+  scene.add(lamplight);
+  pup.dozing.children.concat(pup.sparks.children).forEach((s) => { s.renderOrder = 510; });
+  let settle = null; // when it was tucked in, while it settles down
   const worn = {};
   let asleep = true;
+  let tucked = false; // put to bed with Goodnight, rather than just not up yet
   let drowsy = false; // up, but short of sleep
   let lift = 0; // how high the bed holds the pup
   let joy = null; // { from, long, cheering } while it's being petted or celebrating
@@ -1063,17 +1101,24 @@ export async function makeStage(kind) {
 
   function draw(ms = last) {
     // A sleeping pup hardly moves, so draw it less often and spare the battery.
-    if (asleep && !joy && !guide && ms > last && ms - last < 40) return;
+    if (asleep && !joy && !guide && settle === null && ms > last && ms - last < 40) return;
     last = ms;
     const s = ms / 1000;
     const breath = asleep ? Math.sin(s * 1.6) : 0;
     const full = guide ? guide() : 0;
+    // Being tucked in: a big yawn, then the blanket comes up and the head goes down.
+    const settled = settle === null || calm.matches ? 1 : Math.min(1, (performance.now() - settle) / 3400);
+    if (settled === 1) settle = null;
+    const ease = (n) => { const c = Math.min(1, Math.max(0, n)); return c * c * (3 - 2 * c); };
+    const cosy = tucked ? ease((settled - 0.4) / 0.6) : 0;
+    const nodding = settled < 0.4 ? Math.sin((settled / 0.4) * Math.PI) : 0;
+    if (worn.cover) worn.cover.object.scale.y = tucked ? 0.05 + cosy * 0.95 : 1;
     pup.body.scale.set(1 + full * 0.1, 1 + breath * 0.015 + full * 0.1, 1 + full * 0.1);
-    pup.head.position.y = headY + breath * 0.012 + full * 0.13;
+    pup.head.position.y = headY + breath * 0.012 + full * 0.13 - cosy * 0.05;
     const t = joy ? Math.min(1, (performance.now() - joy.from) / joy.long) : 1;
     const moving = joy && !calm.matches ? 1 - t : 0;
-    const yawning = !asleep && drowsy && !joy && s % 11 > 9 ? Math.sin((((s % 11) - 9) / 2) * Math.PI) : 0;
-    pup.head.rotation.set(asleep ? 0.05 : yawning * -0.12, asleep || calm.matches ? 0 : Math.sin(s * 0.45) * 0.14, asleep ? 0 : Math.sin(s * 1.3) * 0.05 + Math.sin(t * 28) * 0.07 * moving);
+    const yawning = nodding || (!asleep && drowsy && !joy && s % 11 > 9 ? Math.sin((((s % 11) - 9) / 2) * Math.PI) : 0);
+    pup.head.rotation.set(yawning ? yawning * -0.12 : asleep ? 0.05 + cosy * 0.1 : 0, asleep || calm.matches ? 0 : Math.sin(s * 0.45) * 0.14, asleep ? cosy * 0.17 : Math.sin(s * 1.3) * 0.05 + Math.sin(t * 28) * 0.07 * moving);
     pup.ears.forEach((ear, i) => {
       const side = i ? 1 : -1;
       ear.rotation.z = ear.userData.rest + side * ((asleep ? 0 : Math.sin(s * 1.3) * 0.025) + Math.abs(Math.sin(t * 16)) * 0.22 * moving);
@@ -1119,15 +1164,31 @@ export async function makeStage(kind) {
     }, mine.long);
     still();
   }
+  let night = false;
+  // Things that glow are drawn over the dusk. A lamp beside the pup, or lights above it, also shine on it.
+  function light() {
+    dusk.visible = night;
+    for (const { object } of Object.values(worn)) {
+      object.traverse(({ material }) => { if (material?.emissive?.getHex()) material.transparent = true; });
+      object.traverse((part) => { if (part.material?.emissive?.getHex()) part.renderOrder = 502; });
+    }
+    const beside = LAMPS.includes(worn.bedside?.id);
+    const above = worn.overhead?.id === 'fairylights';
+    lamplight.visible = night && (beside || above);
+    lamplight.scale.setScalar(above ? 6.5 : 5.5);
+    if (above) lamplight.position.set(0, lift + 2.6, 1);
+    else if (beside) lamplight.position.copy(worn.bedside.object.position).add(new THREE.Vector3(0, 0.45, 0.3));
+  }
   const wide = () => Object.values(worn).some(({ object }) => object.userData.wide);
   // Step back far enough to fit whatever the pup is wearing.
   function frame() {
-    const top = lift + (worn.overhead ? 3.9 : worn.hat ? 3.85 : 2.8);
+    const top = lift + (worn.overhead && worn.hat && !worn.hat.object.userData.fitted ? 4.5 : worn.overhead ? 3.9 : worn.hat ? 3.85 : 2.8);
     const middle = top / 2 - 0.1;
-    const distance = Math.max(top * 2.35, worn.bed ? 11.6 : wide() ? 10 : 8.6);
+    const distance = Math.max(top * 2.35, worn.bed && worn.bed.id !== 'cushion' ? 11.6 : wide() ? 10 : 8.6);
     camera.position.set(0, middle + distance * 0.17, distance);
     camera.lookAt(0, middle, 0);
   }
+  let known = false; // drawn at least once, so a change can be acted out
   let onScreen = false;
   const animate = () => renderer.setAnimationLoop(onScreen && (!calm.matches || guide) ? draw : null);
   new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; animate(); }).observe(canvas);
@@ -1175,10 +1236,17 @@ export async function makeStage(kind) {
     dim(dark) {
       pup.dozing.children.forEach((z) => z.material.color.set(dark ? COLOR.pale : COLOR.dusk));
       ground.material.opacity = dark ? 0.3 : 0.16;
+      night = dark;
+      light();
       still();
     },
-    update({ awake, tired, hat, neck, outfit, back, feet, blanket: cover, bed, bedside, overhead, label }) {
+    update({ awake, tucked: bedded, tired, hat, neck, outfit, back, feet, blanket: cover, bed, bedside, overhead, label }) {
       canvas.setAttribute('aria-label', label);
+      if (bedded && !tucked && known) settle = performance.now();
+      known = true;
+      tucked = Boolean(bedded);
+      // Everyone gets a cushion and a blanket at bedtime.
+      if (tucked) { cover ??= 'plain'; bed ??= 'cushion'; }
       asleep = !awake;
       drowsy = Boolean(tired);
       pup.dozing.visible = !awake;
@@ -1191,42 +1259,49 @@ export async function makeStage(kind) {
         if (!id) continue;
         let object;
         let rocks = false;
-        if (slot === 'hat') {
-          object = HATS[id]();
-          if (object.userData.fitted) object.position.y = HEAD_Y - headY;
-          else {
-            object.position.add(pup.crown);
-            object.scale.setScalar(pup.hatSize);
+        try {
+          if (slot === 'hat') {
+            object = HATS[id]();
+            if (object.userData.fitted) object.position.y = HEAD_Y - headY;
+            else {
+              object.position.add(pup.crown);
+              object.scale.setScalar(pup.hatSize);
+            }
+            pup.head.add(object);
+          } else if (slot in WORN) {
+            object = WORN[slot][id]();
+            pup.body.add(object);
+          } else if (slot === 'cover') {
+            object = blanket(id, pup.blanket);
+            pup.body.add(object);
+          } else if (slot === 'bedside') {
+            object = BEDSIDE[id]();
+            turntable.add(object);
+          } else if (slot === 'overhead') {
+            object = OVERHEAD[id]();
+            animal.add(object);
+          } else {
+            const made = BEDS[id]();
+            object = made.bed;
+            object.userData.shelf = made.shelf;
+            rocks = made.rocks;
+            lift = made.lift;
+            cradle.add(object);
           }
-          pup.head.add(object);
-        } else if (slot in WORN) {
-          object = WORN[slot][id]();
-          pup.body.add(object);
-        } else if (slot === 'cover') {
-          object = blanket(id, pup.blanket);
-          pup.body.add(object);
-        } else if (slot === 'bedside') {
-          object = BEDSIDE[id]();
-          turntable.add(object);
-        } else if (slot === 'overhead') {
-          object = OVERHEAD[id]();
-          animal.add(object);
-        } else {
-          const made = BEDS[id]();
-          object = made.bed;
-          object.userData.shelf = made.shelf;
-          rocks = made.rocks;
-          lift = made.lift;
-          cradle.add(object);
+        } catch (error) { // one thing that can't be built shouldn't take the pups down with it
+          console.error(`Couldn't make the ${id}.`, error);
+          continue;
         }
         worn[slot] = { id, object, rocks };
       }
       // Bedside things stand just clear of the bed, or of the pup if there's no bed.
-      worn.bedside?.object.position.set(worn.bed?.rocks ? 2.2 : worn.bed ? 1.95 : wide() ? 1.45 : 1.1, worn.bed?.object.userData.shelf ?? 0, worn.bed?.rocks ? 0.1 : wide() ? 1.05 : 0.75);
+      worn.bedside?.object.position.set(worn.bed?.rocks ? 2.2 : worn.bed?.id === 'cushion' ? 1.6 : worn.bed ? 1.95 : wide() ? 1.45 : 1.1, worn.bed?.object.userData.shelf ?? 0, worn.bed?.rocks ? 0.1 : wide() ? 1.05 : 0.75);
       worn.hat?.object.userData.wake?.(awake);
       pup.top.visible = !worn.hat?.object.userData.covers;
       pup.romper.visible = !worn.outfit;
+      if (worn.overhead) worn.overhead.object.position.y = worn.hat && !worn.hat.object.userData.fitted ? 0.6 : 0;
       frame();
+      light();
       still();
     },
   };

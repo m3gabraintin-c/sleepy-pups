@@ -10,17 +10,21 @@ It's plain HTML, CSS and JavaScript on GitHub Pages. No accounts. Pushing to `ma
 
 1 per full hour (up to 9 a day each), 2 for getting to bed within 30 minutes of your goal, 3 when you both get 7 hours, and 10 when you have 10 good nights between you from Monday to Sunday.
 
+## Nights that don't go to plan
+
+Good morning never writes over a saved night. Getting up at 3 am and going back to bed joins the two halves and takes off the time you were up. Sleep in the daytime is a nap. In the small hours the button asks before ending the night, and "Oops, still sleeping" takes it back. If nobody taps Good morning, the app asks for the wake time next time it's opened. The rules are in `wakeUp` in `js/sleep.js`.
+
 ## Lights
 
 The bedroom window follows the clock and shows the real phase of the moon, and the pictures on the wall are each pup's latest dream. Everything goes dark from 8 pm to 6 am and while your pup is tucked in. Change that under More > "Lights".
 
 ## Drift off
 
-Sleep sounds are made on the phone (`js/sounds.js`), so they work offline, and stop by themselves after the time you pick. "Breathe with" paces two minutes of slow breathing.
+Sleep sounds are made on the phone (`js/synth.js`, played by `js/sounds.js`), so they work offline, and fade out by themselves after the time you pick. "Breathe with" paces two minutes of slow breathing.
 
 ## Patterns and badges
 
-Both are worked out from the log every time, so old nights count and nothing extra is stored. The one new thing saved with a night is what the day before was like, for "What goes with better sleep". It needs three nights with something and three without, and it only shows what went together, not what caused what.
+Both are worked out from the log every time, so old nights count and nothing extra is stored. The one new thing saved with a night is what the day before was like, for "What goes with better sleep". It needs seven nights with something and seven without, and a gap well beyond the usual ups and downs. Even then it only shows what went together, not what caused what.
 
 ## Where entries are saved
 

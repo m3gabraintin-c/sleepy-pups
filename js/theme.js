@@ -20,3 +20,5 @@ export function applyTheme(tuckedIn) {
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--sky').trim();
   return dark;
 }
+
+export const evening = (hour = new Date().getHours()) => hour >= 20 || hour < 4;

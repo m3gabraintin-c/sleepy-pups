@@ -7,7 +7,7 @@ export const $ = (id) => document.getElementById(id);
 export const MOODS = ['Wiped out', 'Sleepy', 'Good', 'Sparkling'];
 // app.js sets draw, stage (a pup's 3D stage, once it's up) and showTab, keep.js sets showSync.
 export const state = {
-  data: null, me: 'biscuit', today: isoDate(new Date()), draw: async () => {}, stage: () => null, showTab: () => {}, showSync: () => {}, syncFailed: false,
+  data: null, me: 'biscuit', today: isoDate(new Date()), draw: async () => {}, stage: () => null, showTab: () => {}, rollDay: () => {}, showSync: () => {}, syncFailed: false,
 };
 
 export const clock = (time) => {

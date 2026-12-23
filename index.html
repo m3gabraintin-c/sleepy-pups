@@ -31,9 +31,10 @@
   <main>
     <header id="scene" class="bedroom">
       <div id="room"></div>
+      <div id="ring" hidden></div>
       <h1>Two sleepy pups</h1>
       <p id="hello" role="status">Waking the pups...</p>
-      <div id="breath" hidden><span id="breath-words" role="status"></span><button type="button" class="pill" id="breath-stop">Stop</button></div>
+      <div id="breath" hidden><span id="breath-words" role="status"></span><span id="breath-left" class="small"></span><button type="button" class="pill" id="breath-tones">Tones</button><button type="button" class="pill" id="breath-stop">Stop</button></div>
       <div id="pups"></div>
     </header>
 
@@ -61,14 +62,18 @@
     </div>
 
     <div class="tab" id="tab-tonight">
-    <section class="card tight" aria-label="Tonight">
+    <section class="card tight" id="tonight-card" aria-label="Tonight">
       <button type="button" class="main" id="sleep-button">Goodnight</button>
       <p id="owner" class="small centre" hidden><span id="owner-name"></span>'s phone. <button type="button" class="quiet inline" id="owner-change">Not you?</button></p>
+      <div id="sleep-sure" hidden><p class="centre">Up for the day?</p>
+        <div class="buttons"><button type="button" class="pill" id="sleep-no">No, still sleeping</button><button type="button" class="pill" id="sleep-yes">Yes, I'm up</button></div></div>
       <p id="sleep-since" class="centre" hidden></p>
+      <button type="button" class="pill" id="tuck-other" hidden></button>
       <button type="button" class="quiet" id="sleep-cancel" hidden>Not asleep after all</button>
       <div class="last" id="last" hidden>
         <p id="morning" class="centre" role="status"></p>
         <button type="button" class="pill" id="fix-open" hidden>Fix</button>
+        <button type="button" class="pill" id="sleep-undo" hidden>Oops, still sleeping</button>
       </div>
       <form id="fix" hidden novalidate>
         <p id="fix-why" class="small"></p>
@@ -95,7 +100,7 @@
       <div class="buttons"><button type="button" class="pill" id="surprise">Surprise me</button><button type="button" class="pill" id="undress">Take it all off</button></div>
     </section>
 
-    <section class="card tight" aria-labelledby="drift-title">
+    <section class="card tight" id="drift-card" aria-labelledby="drift-title">
       <h2 id="drift-title">Drift off</h2>
       <div class="options" id="sounds" role="group" aria-label="Sleep sounds"></div>
       <div class="row wraps"><span class="small">Stop after</span><div class="tabs" id="timers" role="group" aria-label="Stop the sound after"></div></div>
@@ -103,7 +108,7 @@
       <p class="small" id="drift-status" role="status"></p>
     </section>
 
-    <section class="card tight">
+    <section class="card tight" id="note-card">
       <form id="note-form">
         <label for="message">Goodnight note for <span id="note-to"></span></label>
         <div class="send"><input id="message" maxlength="140" autocomplete="off"><button class="pill">Send</button></div>
@@ -122,28 +127,9 @@
       <div id="day"></div>
     </section>
 
-    <section class="card" aria-labelledby="recap-title">
-      <h2 id="recap-title">Last 7 nights</h2>
-      <div id="recap"></div>
-    </section>
-
-    <section class="card" aria-labelledby="pattern-title">
-      <div class="row wraps"><h2 id="pattern-title">Patterns</h2><div class="tabs" id="pattern-pups"></div></div>
-      <div class="tabs even" id="pattern-days"></div>
-      <p id="pattern-empty" hidden></p>
-      <div id="pattern-body">
-        <div id="tiles"></div>
-        <div id="plot"></div>
-        <div class="row small"><span id="plot-from"></span><span>Today</span></div>
-        <p id="pattern-pick" class="small centre"></p>
-      </div>
-      <h3>What goes with better sleep</h3>
-      <ul id="helps"></ul>
-      <p id="helps-hint" class="small"></p>
-    </section>
-
-    <form id="log" class="card" novalidate>
-      <h2>Log or fix a night</h2>
+    <button type="button" class="main" id="log-open">Log or fix a night</button>
+    <form id="log" class="card" hidden novalidate>
+      <div class="row"><h2>Log or fix a night</h2><button type="button" class="pill" id="log-close">Close</button></div>
       <label class="field">Morning of <input type="date" id="date" required></label>
       <div id="times">
         <label class="field">Went to bed <input type="time" id="bed"></label>
@@ -151,7 +137,7 @@
       </div>
       <label class="check"><input type="checkbox" id="nap-only"> Just a nap, no night sleep</label>
       <label class="field">Nap time <output id="nap-value" for="nap">None</output>
-        <input type="range" id="nap" min="0" max="180" step="15" value="0"></label>
+        <input type="range" id="nap" min="0" max="360" step="15" value="0"></label>
       <fieldset class="plain"><legend>How rested do you feel?</legend><div id="moods"></div></fieldset>
       <fieldset class="plain"><legend>What was the day before like?</legend><div id="tags" class="chips"></div></fieldset>
       <label class="field">A little note <span class="small" id="note-left">200 left</span>
@@ -161,6 +147,23 @@
       <p id="status" role="status"></p>
       <button type="button" class="quiet danger" id="delete" hidden>Delete this night</button>
     </form>
+
+    <section class="card" aria-labelledby="pattern-title">
+      <div class="row wraps"><h2 id="pattern-title">Patterns</h2><div class="tabs" id="pattern-pups"></div></div>
+      <div class="tabs even" id="pattern-days"></div>
+      <p id="pattern-empty" hidden></p>
+      <div id="pattern-body">
+        <div id="tiles"></div>
+        <div id="plot"></div>
+        <div class="row small"><span id="plot-from"></span><span>Today</span></div>
+        <div class="row"><button type="button" class="arrow" id="night-before" aria-label="Night before">&lsaquo;</button><p id="pattern-pick" class="small centre" aria-live="polite"></p><button type="button" class="arrow" id="night-after" aria-label="Night after">&rsaquo;</button></div>
+        <p id="pattern-best" class="small"></p>
+      </div>
+      <h3>What goes with better sleep</h3>
+      <ul id="helps"></ul>
+      <p id="helps-hint" class="small"></p>
+    </section>
+
 
     </div>
 
@@ -176,6 +179,7 @@
     <section class="card" aria-labelledby="badges-title">
       <div class="row"><h2 id="badges-title">Badges</h2><p id="badge-count" class="small"></p></div>
       <ul id="badges"></ul>
+      <button type="button" class="pill" id="badges-more"></button>
     </section>
     </div>
 

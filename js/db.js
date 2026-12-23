@@ -1,6 +1,6 @@
 // Everything lives in this browser first. Each thing carries `at`, when it last changed,
 // so a backup or the other phone can be merged in and the newest one wins.
-import { TAGS } from './sleep.js';
+import { MAX_NAP, TAGS } from './sleep.js';
 import { SLOTS, WARDROBE } from './wardrobe.js';
 
 // shortcut: one localStorage blob, rewritten on every change. Fine for years of two people's nights.
@@ -132,7 +132,7 @@ export function clean(item) {
     const wake = time(value.wake);
     if (Boolean(bed) !== Boolean(wake)) return null;
     return { kind, id, at, value: {
-      user, date, bed, wake, nap: Number.isInteger(nap) ? Math.min(180, Math.max(0, nap)) : 0,
+      user, date, bed, wake, awake: bed && Number.isInteger(value.awake) ? Math.min(600, Math.max(0, value.awake)) : 0, nap: Number.isInteger(nap) ? Math.min(MAX_NAP, Math.max(0, nap)) : 0,
       mood: [1, 2, 3, 4].includes(mood) ? mood : null, note: text(value.note, 200),
       tags: Array.isArray(value.tags) ? TAGS.map(([tag]) => tag).filter((tag) => value.tags.includes(tag)) : null,
       target: time(value.target), first: Number.isSafeInteger(first) ? first : 0,

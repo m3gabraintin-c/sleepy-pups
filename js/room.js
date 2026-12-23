@@ -47,9 +47,9 @@ export function drawRoom(box, cards, now = new Date()) {
   const paint = (x, card) => {
     if (!card) return;
     const picture = art('0 0 160 110', [{ id: `place-${card.place}` }]);
-    for (const [name, value] of Object.entries({ x, y: 100, width: 58, height: 40 })) picture.setAttribute(name, value);
+    for (const [name, value] of Object.entries({ x, y: 85, width: 58, height: 40 })) picture.setAttribute(name, value);
     const edge = document.createElementNS(svg.namespaceURI, 'rect');
-    for (const [name, value] of Object.entries({ x: x - 2, y: 98, width: 62, height: 44, rx: 4, class: 'picture' })) edge.setAttribute(name, value);
+    for (const [name, value] of Object.entries({ x: x - 2, y: 83, width: 62, height: 44, rx: 4, class: 'picture' })) edge.setAttribute(name, value);
     svg.insertBefore(picture, svg.querySelector('.skirting'));
     svg.insertBefore(edge, svg.querySelector('.skirting'));
   };
