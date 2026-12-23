@@ -1,14 +1,21 @@
 import { load, NAME_MAX, renamePup, saveEntry, saveMe, saveProfile, setSleeping } from './db.js';
+import { dreams } from './dreams.js';
+import { drawDrift, setupDrift, stopBreathing } from './drift.js';
 import { art, el } from './dom.js';
 import { monthView, weekView } from './calendar.js';
 import { checkInvite, keepSharing, setupKeep } from './keep.js';
-import { drawBook, drawJar, drawRecap, openOwnBook, setupProgress } from './progress.js';
-import { celebrate, clearTonight, clock, drawTonight, freshItems, morningAfter, say, setupTonight, sleepingSince } from './tonight.js';
+import { drawPatterns, showOwnPatterns } from './patterns.js';
+import { setupPostcards } from './postcards.js';
+import { drawBadges, drawBook, drawJar, drawRecap, openOwnBook, setupProgress } from './progress.js';
+import { drawRoom } from './room.js';
+import { playing } from './sounds.js';
+import { applyTheme, prefs, savePrefs } from './theme.js';
+import { celebrate, clearTonight, freshNews, drawTonight, freshItems, keptNews, morningAfter, say, setupTonight, sleepingSince } from './tonight.js';
 import { PREVIEW_BOX, SHELVES, SLOTS, WARDROBE } from './wardrobe.js';
 import {
-  addDays, dayMinutes, formatMinutes, isoDate, nightMinutes, ON_TIME_STARS, onTime, parseDate, problemWith, starsFor, totalStars,
+  addDays, dayMinutes, formatMinutes, GOAL_WINDOW, isoDate, nightMinutes, ON_TIME_STARS, onTime, parseDate, problemWith, starsFor, TAGS, totalStars,
 } from './sleep.js';
-import { $, changed, find, MOODS, profile, removeNight, state, toast } from './state.js';
+import { $, changed, clock, find, MOODS, profile, removeNight, state, toast } from './state.js';
 
 const { today } = state;
 const TABS = ['tonight', 'sleep', 'jar', 'dreams', 'more'];
@@ -22,7 +29,33 @@ let shown = ''; // which saved entry the form was filled from
 let shelf = 'All'; // which part of the wardrobe is showing
 let shownFresh = ''; // the new wardrobe items already scrolled to
 
+// A line for the moment: how long until bedtime, or a hello.
+function hello() {
+  if (sleepingSince(state.me)) return `Sleep tight, ${profile(state.me).name}.`;
+  const now = new Date();
+  const { target } = profile(state.me);
+  if (target) {
+    const [h, m] = target.split(':').map(Number);
+    // Minutes until bedtime, or since it if that's nearer.
+    const left = ((h * 60 + m - now.getHours() * 60 - now.getMinutes() + 720 + 1440) % 1440) - 720;
+    if (Math.abs(left) <= GOAL_WINDOW) return `Goodnight now earns ${ON_TIME_STARS} bonus stars.`;
+    if (left > 0 && left <= 180) return `Bedtime in ${formatMinutes(left)}.`;
+  }
+  const hour = now.getHours();
+  if (find(state.me, today)?.bed && hour >= 4 && hour < 18) return hour < 12 ? 'Good morning! Have a lovely day.' : 'Good afternoon.';
+  return 'Tap Goodnight when you turn in.';
+}
+
+// What follows the clock: the light, the window, and the hello.
+function drawMoment() {
+  const dark = applyTheme(Boolean(sleepingSince(state.me)));
+  drawRoom($('room'), state.data.profiles.map((p) => dreams(state.data.entries, p.id).at(-1)));
+  $('hello').textContent = hello();
+  for (const stage of Object.values(stages ?? {})) stage.dim(dark);
+}
+
 function drawPups(stars) {
+  const petted = document.activeElement?.closest?.('canvas'); // redrawing moves it, which drops keyboard focus
   $('pups').replaceChildren(...state.data.profiles.map((p) => {
     const tucked = Boolean(sleepingSince(p.id));
     const awake = !tucked && Boolean(find(p.id, today));
@@ -32,19 +65,19 @@ function drawPups(stars) {
       return item && item.stars <= stars ? [{ id: item.id }] : [];
     };
     const status = tucked ? ' is tucked in' : awake ? ' is up!' : ' is still asleep';
-    const label = p.name + status;
+    const label = `${p.name}${status}${stages ? ' Tap to pet.' : ''}`;
     const stage = stages?.[p.id];
-    stage?.update({ awake, label, ...Object.fromEntries(SLOTS.map((slot) => [slot, wearing(slot)[0]?.id])) });
+    const last = find(p.id, today);
+    stage?.update({ awake, tired: Boolean(last?.bed) && dayMinutes(last) < 360, label, ...Object.fromEntries(SLOTS.map((slot) => [slot, wearing(slot)[0]?.id])) });
     const picture = stage?.canvas ?? (flatOnly ? art('0 10 250 205', [
       ...wearing('back'), { id: `${p.pup}-body`, className: 'breathes' }, ...wearing('outfit'), ...wearing('feet'), ...wearing('blanket'),
       { id: `${p.pup}-head` }, { id: `${p.pup}-${awake ? 'awake' : 'asleep'}` },
       ...wearing('neck'), ...wearing('hat'), ...wearing('bed'), ...wearing('bedside'), ...wearing('overhead'),
     ], label) : el('div', { className: 'stage waiting' }, 'z z z'));
-    return el('figure', { className: awake ? 'pup awake' : 'pup asleep' }, picture,
+    return el('figure', { className: `pup ${awake ? 'awake' : 'asleep'}${wearing('overhead')[0]?.id === 'fairylights' ? ' lit-above' : ''}${['nightlight', 'fireflies'].includes(wearing('bedside')[0]?.id) ? ' lit-beside' : ''}` }, picture,
       el('figcaption', {}, el('button', { type: 'button', className: 'rename', 'aria-label': `Rename ${p.name}`, onclick: () => openNames(p.id) }, p.name), status));
   }));
-  $('hello').textContent = sleepingSince(state.me)
-    ? 'Sleep tight. Tap Good morning when you wake.' : 'Tap Goodnight when you turn in.';
+  petted?.focus({ preventScroll: true });
 }
 
 function drawCalendar() {
@@ -91,6 +124,8 @@ function drawCalendar() {
 
 function drawWardrobe(stars) {
   const mine = profile(state.me);
+  $('surprise').hidden = WARDROBE.filter((w) => w.stars <= stars).length < 3;
+  $('undress').hidden = !SLOTS.some((slot) => mine[slot]);
   $('wardrobe-hint').textContent = `Tap to dress ${mine.name}`;
   const scrolled = $('wardrobe').scrollLeft;
   const fresh = freshItems();
@@ -132,11 +167,29 @@ function drawWardrobe(stars) {
   }
 }
 
+// Something from most of the drawers, out of what's unlocked.
+async function surprise() {
+  const stars = totalStars(state.data.entries);
+  await saveProfile(state.me, Object.fromEntries(SLOTS.map((slot) => {
+    const choices = WARDROBE.filter((w) => w.type === slot && w.stars <= stars);
+    const skip = !choices.length || Math.random() < 0.3;
+    return [slot, skip ? null : choices[Math.floor(Math.random() * choices.length)].id];
+  })));
+  await changed();
+  state.stage(state.me)?.cheer();
+}
+
 // The bedtime goal a night is measured against: the one it was first logged with.
 const targetFor = (date) => {
   const old = find(state.me, date);
   return old?.bed ? old.target : profile(state.me).target ?? null;
 };
+
+// Stays unanswered (null) unless something was ticked, now or before.
+function readTags(date) {
+  const tags = [...document.querySelectorAll('#tags input:checked')].map((box) => box.value);
+  return tags.length || find(state.me, date)?.tags ? tags : null;
+}
 
 function readForm() {
   const napOnly = $('nap-only').checked;
@@ -149,6 +202,7 @@ function readForm() {
     nap: Number($('nap').value),
     mood: Number(document.querySelector('input[name=mood]:checked')?.value) || null,
     note: $('note').value.trim(),
+    tags: readTags(date),
     target: targetFor(date),
   };
 }
@@ -177,6 +231,7 @@ function fillForm(start = {}) {
   $('nap').value = entry?.nap || 0;
   $('note').value = entry?.note || '';
   for (const input of document.querySelectorAll('input[name=mood]')) input.checked = Number(input.value) === entry?.mood;
+  for (const box of document.querySelectorAll('#tags input')) box.checked = Boolean(entry?.tags?.includes(box.value));
   $('save').textContent = entry ? 'Save changes' : 'Tuck it in';
   $('delete').hidden = !entry;
   $('status').textContent = '';
@@ -197,7 +252,9 @@ function showTab(name) {
     if (button.value === name) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  $('hello').hidden = $('pups').hidden = name !== 'tonight';
+  if (name !== 'tonight') stopBreathing();
+  $('hello').hidden = $('pups').hidden = $('room').hidden = name !== 'tonight';
+  $('scene').classList.toggle('bedroom', name === 'tonight');
   window.scrollTo(0, 0);
 }
 
@@ -254,10 +311,14 @@ async function draw() {
   placeSwitch();
   drawNames();
   drawPups(stars);
+  drawMoment();
   drawTonight();
+  drawDrift();
   drawJar(stars);
+  drawBadges();
   drawCalendar();
   drawRecap();
+  drawPatterns();
   drawBook();
   drawWardrobe(stars);
   state.showSync();
@@ -316,6 +377,7 @@ async function loadStages() {
     flatOnly = true;
   }
   drawPups(totalStars(state.data.entries));
+  drawMoment();
 }
 
 async function start() {
@@ -330,6 +392,8 @@ async function start() {
   $('moods').append(...MOODS.map((name, i) => el('label', {},
     el('input', { type: 'radio', name: 'mood', value: String(i + 1) }), art('0 0 64 64', [{ id: `mood-${i + 1}` }]), el('span', {}, name))));
 
+  $('tags').append(...TAGS.map(([id, name]) => el('label', {}, el('input', { type: 'checkbox', value: id }), el('span', {}, name))));
+
   $('date').max = today;
   $('log').addEventListener('submit', submit);
   $('names').addEventListener('submit', submitNames);
@@ -342,6 +406,19 @@ async function start() {
   setupTonight({ showInLog });
   setupProgress();
   setupKeep();
+  setupDrift();
+  setupPostcards();
+  state.stage = (id) => stages?.[id];
+  $('surprise').addEventListener('click', surprise);
+  $('undress').addEventListener('click', async () => {
+    await saveProfile(state.me, Object.fromEntries(SLOTS.map((slot) => [slot, null])));
+    await changed();
+  });
+  for (const input of document.querySelectorAll('input[name=theme]')) {
+    input.checked = input.value === prefs().theme;
+    input.addEventListener('change', () => { savePrefs({ theme: input.value }); drawMoment(); });
+  }
+  setInterval(() => { if (!document.hidden) drawMoment(); }, 30000);
   state.draw = draw;
   state.showTab = showTab;
   for (const button of $('nav').querySelectorAll('button')) button.addEventListener('click', () => showTab(button.value));
@@ -351,10 +428,14 @@ async function start() {
   });
   // A home screen app can stay open for days: pick up the new date.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && isoDate(new Date()) !== today) location.reload();
+    if (document.hidden) return;
+    if (isoDate(new Date()) !== today && !playing()) location.reload(); // but never cut off a sleep sound
+    else drawMoment();
   });
 
   await draw();
+  keptNews();
+  drawTonight();
   $('date').value = today;
   fillForm();
   for (const input of document.querySelectorAll('input[name=me]')) {
@@ -362,6 +443,7 @@ async function start() {
       await saveMe(input.value);
       clearTonight();
       openOwnBook();
+      showOwnPatterns();
       await draw();
       fillForm();
     });
@@ -373,6 +455,7 @@ async function start() {
   keepSharing();
   navigator.storage?.persist?.(); // asks the browser not to clear entries when space runs low
   await loadStages();
+  if (freshNews()) state.stage(state.me)?.cheer();
   navigator.serviceWorker?.controller?.postMessage('refresh'); // only now, so an update can't swap files mid-load
 }
 

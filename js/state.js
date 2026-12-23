@@ -5,11 +5,15 @@ import { syncNow } from './sync.js';
 
 export const $ = (id) => document.getElementById(id);
 export const MOODS = ['Wiped out', 'Sleepy', 'Good', 'Sparkling'];
-// app.js sets draw and showTab, keep.js sets showSync.
+// app.js sets draw, stage (a pup's 3D stage, once it's up) and showTab, keep.js sets showSync.
 export const state = {
-  data: null, me: 'biscuit', today: isoDate(new Date()), draw: async () => {}, showTab: () => {}, showSync: () => {}, syncFailed: false,
+  data: null, me: 'biscuit', today: isoDate(new Date()), draw: async () => {}, stage: () => null, showTab: () => {}, showSync: () => {}, syncFailed: false,
 };
 
+export const clock = (time) => {
+  const [h, m] = time.split(':').map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+};
 export const find = (user, date) => state.data.entries.find((e) => e.user === user && e.date === date);
 export const profile = (id) => state.data.profiles.find((p) => p.id === id);
 export const partner = () => state.data.profiles.find((p) => p.id !== state.me);

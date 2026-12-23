@@ -29,9 +29,11 @@
 <body>
   <div id="drawings" aria-hidden="true"></div>
   <main>
-    <header>
+    <header id="scene" class="bedroom">
+      <div id="room"></div>
       <h1>Two sleepy pups</h1>
       <p id="hello" role="status">Waking the pups...</p>
+      <div id="breath" hidden><span id="breath-words" role="status"></span><button type="button" class="pill" id="breath-stop">Stop</button></div>
       <div id="pups"></div>
     </header>
 
@@ -77,6 +79,8 @@
       </form>
       <div id="news" role="status" hidden></div>
       <fieldset class="plain" id="morning-moods" hidden><legend>How rested do you feel?</legend><div class="faces"></div></fieldset>
+      <fieldset class="plain" id="morning-tags" hidden><legend>What was yesterday like?</legend><div class="chips"></div>
+        <button type="button" class="pill go" id="tags-done">Done</button></fieldset>
       <div id="reveal"></div>
       <div class="links" id="links">
         <button type="button" class="quiet" id="forgot">Forgot to tap? Type it in</button>
@@ -84,10 +88,19 @@
       </div>
     </section>
 
-    <section class="card tight" aria-labelledby="wardrobe-title">
+    <section class="card tight" id="wardrobe-card" aria-labelledby="wardrobe-title">
       <div class="row"><h2 id="wardrobe-title">Wardrobe</h2><p id="wardrobe-hint" class="small"></p></div>
       <div id="shelves" role="group" aria-label="Show"></div>
       <div id="wardrobe"></div>
+      <div class="buttons"><button type="button" class="pill" id="surprise">Surprise me</button><button type="button" class="pill" id="undress">Take it all off</button></div>
+    </section>
+
+    <section class="card tight" aria-labelledby="drift-title">
+      <h2 id="drift-title">Drift off</h2>
+      <div class="options" id="sounds" role="group" aria-label="Sleep sounds"></div>
+      <div class="row wraps"><span class="small">Stop after</span><div class="tabs" id="timers" role="group" aria-label="Stop the sound after"></div></div>
+      <button type="button" class="pill" id="breathe">Breathe along</button>
+      <p class="small" id="drift-status" role="status"></p>
     </section>
 
     <section class="card tight">
@@ -109,6 +122,26 @@
       <div id="day"></div>
     </section>
 
+    <section class="card" aria-labelledby="recap-title">
+      <h2 id="recap-title">Last 7 nights</h2>
+      <div id="recap"></div>
+    </section>
+
+    <section class="card" aria-labelledby="pattern-title">
+      <div class="row wraps"><h2 id="pattern-title">Patterns</h2><div class="tabs" id="pattern-pups"></div></div>
+      <div class="tabs even" id="pattern-days"></div>
+      <p id="pattern-empty" hidden></p>
+      <div id="pattern-body">
+        <div id="tiles"></div>
+        <div id="plot"></div>
+        <div class="row small"><span id="plot-from"></span><span>Today</span></div>
+        <p id="pattern-pick" class="small centre"></p>
+      </div>
+      <h3>What goes with better sleep</h3>
+      <ul id="helps"></ul>
+      <p id="helps-hint" class="small"></p>
+    </section>
+
     <form id="log" class="card" novalidate>
       <h2>Log or fix a night</h2>
       <label class="field">Morning of <input type="date" id="date" required></label>
@@ -120,6 +153,7 @@
       <label class="field">Nap time <output id="nap-value" for="nap">None</output>
         <input type="range" id="nap" min="0" max="180" step="15" value="0"></label>
       <fieldset class="plain"><legend>How rested do you feel?</legend><div id="moods"></div></fieldset>
+      <fieldset class="plain"><legend>What was the day before like?</legend><div id="tags" class="chips"></div></fieldset>
       <label class="field">A little note <span class="small" id="note-left">200 left</span>
         <textarea id="note" rows="2" maxlength="200" placeholder="Dreams, snores, stolen blankets"></textarea></label>
       <p id="total"></p>
@@ -128,10 +162,6 @@
       <button type="button" class="quiet danger" id="delete" hidden>Delete this night</button>
     </form>
 
-    <section class="card" aria-labelledby="recap-title">
-      <h2 id="recap-title">Last 7 nights</h2>
-      <div id="recap"></div>
-    </section>
     </div>
 
     <div class="tab" id="tab-jar" hidden>
@@ -142,6 +172,10 @@
       <div class="wide"><p>Together this week: <strong id="week-count"></strong></p><progress id="week-bar" aria-label="Good nights this week"></progress><p class="small" id="week-hint"></p></div>
       <div class="wide" id="streaks"></div>
       <p class="small wide">A streak counts logged nights, and two missed nights a week won't break it.</p>
+    </section>
+    <section class="card" aria-labelledby="badges-title">
+      <div class="row"><h2 id="badges-title">Badges</h2><p id="badge-count" class="small"></p></div>
+      <ul id="badges"></ul>
     </section>
     </div>
 
@@ -163,6 +197,16 @@
         <button type="button" class="pill" id="remind-file">Add a calendar reminder</button>
         <a class="pill" id="remind-google" target="_blank" rel="noopener">Use Google Calendar</a>
       </div>
+    </section>
+
+    <section class="card" aria-labelledby="light-title">
+      <h2 id="light-title">Lights</h2>
+      <fieldset class="switch" id="theme"><legend class="unseen">Lights</legend>
+        <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+        <label><input type="radio" name="theme" value="light"><span>On</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Off</span></label>
+      </fieldset>
+      <p class="small">Auto turns them off from 8 pm to 6 am, and while your pup is tucked in.</p>
     </section>
 
     <form id="names" class="card" autocomplete="off">
@@ -207,6 +251,14 @@
 
     </div>
   </main>
+  <dialog id="card" aria-labelledby="card-words">
+    <div id="card-picture"></div>
+    <p id="card-words"></p>
+    <p id="card-night" class="small"></p>
+    <p id="card-note" class="note"></p>
+    <div class="buttons"><button type="button" class="pill go" id="card-share">Send as a picture</button><button type="button" class="pill" id="card-close">Close</button></div>
+    <p id="card-status" class="small" role="status"></p>
+  </dialog>
   <div id="toast" role="status" hidden><span id="toast-text"></span><button type="button" class="pill" id="toast-action"></button></div>
   <nav id="nav" aria-label="Sections" hidden>
     <button type="button" value="tonight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span>Tonight</span></button>

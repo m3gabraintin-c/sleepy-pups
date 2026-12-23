@@ -4,8 +4,9 @@
 const CACHE = 'sleepy-pups-1';
 const APP = [
   './', 'style.css', 'manifest.json', 'icon.png',
-  'js/app.js', 'js/calendar.js', 'js/config.js', 'js/db.js', 'js/dom.js', 'js/dreams.js', 'js/keep.js', 'js/progress.js',
-  'js/pups3d.js', 'js/reminder.js', 'js/sleep.js', 'js/state.js', 'js/sync.js', 'js/tonight.js', 'js/wardrobe.js',
+  'js/app.js', 'js/badges.js', 'js/calendar.js', 'js/config.js', 'js/db.js', 'js/dom.js', 'js/dreams.js', 'js/drift.js', 'js/keep.js',
+  'js/patterns.js', 'js/postcards.js', 'js/progress.js',
+  'js/pups3d.js', 'js/reminder.js', 'js/room.js', 'js/sky.js', 'js/sleep.js', 'js/sounds.js', 'js/state.js', 'js/sync.js', 'js/theme.js', 'js/tonight.js', 'js/wardrobe.js',
   'art/biscuit.svg', 'art/plum.svg', 'art/wardrobe.svg', 'art/moods.svg', 'art/jar.svg', 'art/dreams.svg',
 ];
 // Versioned or slow-changing files from elsewhere. Keep the three.js version in step with index.html.

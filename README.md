@@ -10,6 +10,18 @@ It's plain HTML, CSS and JavaScript on GitHub Pages. No accounts. Pushing to `ma
 
 1 per full hour (up to 9 a day each), 2 for getting to bed within 30 minutes of your goal, 3 when you both get 7 hours, and 10 when you have 10 good nights between you from Monday to Sunday.
 
+## Lights
+
+The bedroom window follows the clock and shows the real phase of the moon, and the pictures on the wall are each pup's latest dream. Everything goes dark from 8 pm to 6 am and while your pup is tucked in. Change that under More > "Lights".
+
+## Drift off
+
+Sleep sounds are made on the phone (`js/sounds.js`), so they work offline, and stop by themselves after the time you pick. "Breathe with" paces two minutes of slow breathing.
+
+## Patterns and badges
+
+Both are worked out from the log every time, so old nights count and nothing extra is stored. The one new thing saved with a night is what the day before was like, for "What goes with better sleep". It needs three nights with something and three without, and it only shows what went together, not what caused what.
+
 ## Where entries are saved
 
 In the browser you log them in. Save a backup now and then, because clearing the browser's data deletes them.

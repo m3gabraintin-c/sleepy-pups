@@ -58,18 +58,19 @@ export function streak(entries, user, today) {
   const nights = new Set(entries.filter((e) => e.user === user && e.bed).map((e) => e.date));
   const end = nights.has(today) ? today : addDays(today, -1);
   let count = 0;
+  let best = 0;
   let recent = [];
   for (let date = [...nights].sort()[0]; date && date <= end; date = addDays(date, 1)) {
     const logged = nights.has(date);
     recent = [...recent, logged].slice(-7);
-    if (logged) count++;
+    if (logged) best = Math.max(best, ++count);
     else if (recent.filter((night) => !night).length > REST_NIGHTS) {
       count = 0;
       recent = [];
     }
   }
   const week = Array.from({ length: 7 }, (_, i) => nights.has(addDays(end, -i))).filter(Boolean).length;
-  return { count, week };
+  return { count, week, best };
 }
 
 // Bedtimes grouped by the hour. Counting from noon keeps 1 am after 11 pm.
@@ -115,6 +116,53 @@ export const cardAt = (index, offset) => {
   const place = (i + offset) % PLACES;
   return { place, souvenir: (Math.floor(i / PLACES) + place * 3) % SOUVENIRS };
 };
+
+// What a day held, to see what goes with better sleep. ids are saved in entries, so keep them.
+export const TAGS = [
+  ['coffee', 'Late coffee'], ['screens', 'Screens in bed'], ['dinner', 'Late dinner'], ['stress', 'Stressful day'],
+  ['exercise', 'Exercise'], ['reading', 'Read a book'], ['bath', 'Bath or shower'], ['away', 'Slept away'],
+];
+const sinceNoon = (time) => (minutes(time) + 720) % 1440;
+const fromNoon = (n) => {
+  const m = (Math.round(n) + 720) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+// Every night of the last `days`, oldest first, and what they have in common.
+export function patterns(entries, user, today, days) {
+  const from = addDays(today, 1 - days);
+  const byDate = Object.fromEntries(entries.filter((e) => e.user === user && e.bed).map((e) => [e.date, e]));
+  const nights = Array.from({ length: days }, (_, i) => {
+    const date = addDays(from, i);
+    const entry = byDate[date];
+    return { date, entry, start: entry ? sinceNoon(entry.bed) : null, end: entry ? sinceNoon(entry.bed) + nightMinutes(entry) : null };
+  });
+  const slept = nights.filter((n) => n.entry);
+  const bed = average(slept.map((n) => n.start));
+  const weekend = (n) => [0, 6].includes(parseDate(n.date).getDay()); // Saturday and Sunday mornings
+  const long = (list) => average(list.map((n) => nightMinutes(n.entry)));
+  const [off, on] = [slept.filter(weekend), slept.filter((n) => !weekend(n))];
+  return {
+    nights,
+    count: slept.length,
+    slept: long(slept),
+    bed: bed === null ? null : fromNoon(bed),
+    wake: bed === null ? null : fromNoon(average(slept.map((n) => n.end))),
+    sway: slept.length < 3 ? null : Math.round(average(slept.map((n) => Math.abs(n.start - bed)))),
+    lieIn: off.length < 2 || on.length < 2 ? null : Math.round(long(off) - long(on)),
+  };
+}
+
+// Nights with and without each thing, once there are three of both. Only nights where the question was answered count.
+export function whatHelps(entries, user) {
+  const nights = entries.filter((e) => e.user === user && e.bed && e.tags);
+  return TAGS.flatMap(([id, name]) => {
+    const [yes, no] = [nights.filter((e) => e.tags.includes(id)), nights.filter((e) => !e.tags.includes(id))];
+    if (yes.length < 3 || no.length < 3) return [];
+    const change = Math.round(average(yes.map(nightMinutes)) - average(no.map(nightMinutes)));
+    return Math.abs(change) < 15 ? [] : [{ id, name, change, yes: yes.length, no: no.length }];
+  }).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+}
 
 // Returns what's wrong in plain words, or '' if the entry is fine.
 export function problemWith(entry, today) {

@@ -2,9 +2,11 @@
 <html lang="en"><meta charset="utf-8"><title>Sleep maths checks</title><pre id="out">Running</pre>
 <script type="module">
 import {
-  addDays, cardAt, dayMinutes, formatMinutes, nightMinutes, nightsInOrder, onTime, problemWith, recap, starsFor, streak, totalStars, weekStart,
+  addDays, cardAt, dayMinutes, formatMinutes, nightMinutes, nightsInOrder, onTime, patterns, problemWith, recap, starsFor, streak, totalStars, weekStart, whatHelps,
 } from './js/sleep.js';
 import { clean } from './js/db.js';
+import { badges } from './js/badges.js';
+import { isDark, moonPhase, phaseName, timeOfDay } from './js/sky.js';
 const named = (name, at = 5) => clean({ kind: 'profile', id: 'plum', at: 9, value: { name, named: at } }).value.name;
 const e = (user, bed, wake, nap = 0, date = '2026-01-10') => ({ user, date, bed, wake, nap, note: '' });
 const bad = (entry) => Boolean(problemWith(entry, '2026-01-10'));
@@ -16,6 +18,13 @@ const cards = Array.from({ length: 120 }, (_, i) => JSON.stringify(cardAt(i, 5))
 const rated = (bed, mood, date) => ({ ...e('a', bed, '07:00', 0, date), mood });
 const moods = [rated('22:30', 4, '2026-01-01'), rated('22:40', 4, '2026-01-02'), rated('22:15', 3, '2026-01-03'),
   rated('00:30', 1, '2026-01-04'), rated('01:00', 2, '2026-01-05'), rated('00:10', 1, '2026-01-06')];
+const tagged = (day, tags, wake) => ({ ...e('a', '23:00', wake, 0, `2026-01-0${day}`), tags });
+const coffee = [1, 2, 3].map((d) => tagged(d, ['coffee'], '06:00'));
+const without = [4, 5, 6].map((d) => tagged(d, [], '07:00'));
+const either = [e('a', '23:50', '07:00', 0, '2026-01-08'), e('a', '00:10', '07:20', 0, '2026-01-09'), e('a', '00:00', '07:10')];
+const pattern = patterns(either, 'a', '2026-01-10', 14);
+const won = (list) => badges(list, '2026-01-10').filter((b) => b.won).map((b) => b.id).join();
+const tags = (value) => JSON.stringify(clean({ kind: 'entry', id: 'plum|2026-01-10', at: 5, value: { ...e('plum', '23:00', '07:00'), tags: value } }).value.tags);
 const checks = [
   ['crosses midnight', nightMinutes(e('a', '23:30', '07:15')), 465],
   ['starts after midnight', nightMinutes(e('a', '00:30', '07:00')), 390],
@@ -57,6 +66,25 @@ const checks = [
   ['names are tidied and cut to 12', named('  Sir   Snoozes  A Lot'), 'Sir Snoozes'],
   ['a blank name is ignored', named('  '), undefined],
   ['an undated name is ignored', named('Mochi', null), undefined],
+  ['usual bedtime across midnight', pattern.bed, '00:00'],
+  ['usual wake time', pattern.wake, '07:10'],
+  ['how much bedtime moves', pattern.sway, 7],
+  ['nights without an entry are kept as gaps', pattern.nights.length - pattern.count, 11],
+  ['coffee goes with less sleep', whatHelps([...coffee, ...without], 'a')[0]?.change, -60],
+  ['too few nights to compare', whatHelps([...coffee, ...without.slice(1)], 'a').length, 0],
+  ['unanswered nights are left out', whatHelps([...coffee, ...nights([4, 5, 6])], 'a').length, 0],
+  ['known tags are kept', tags(['bath', 'nonsense', 'coffee']), '["coffee","bath"]'],
+  ['no answer stays no answer', tags(undefined), 'null'],
+  ['no nights, no badges', won([]), ''],
+  ['badges for a shared good night', won(week([8])), 'first,both,sync'],
+  ['a week earns its badge', won(nights([1, 2, 3, 4, 5, 6, 7])).includes('week'), true],
+  ['a streak badge outlives the streak', streak(nights([1, 2, 3, 4, 5, 6, 7]), 'a', '2026-01-30').best, 7],
+  // Full moon on 3 January 2026, new moon on 18 January.
+  ['full moon', phaseName(Date.UTC(2026, 0, 3, 10)), 'Full moon'],
+  ['new moon', phaseName(Date.UTC(2026, 0, 18, 20)), 'New moon'],
+  ['the moon waxes after it', moonPhase(Date.UTC(2026, 0, 22)) < 0.25, true],
+  ['dark at bedtime, not at breakfast', isDark(20) && isDark(5) && !isDark(6), true],
+  ['the window follows the clock', [3, 6, 12, 18, 21].map(timeOfDay).join(), 'night,dawn,day,sunset,night'],
   ['too few moods to say', recap(moods.slice(0, 4), 'a', '2026-01-10').best, null],
 ];
 const failed = checks.filter(([, got, want]) => got !== want);

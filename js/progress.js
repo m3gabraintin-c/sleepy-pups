@@ -1,6 +1,8 @@
 // The star jar, the weekly goal and streaks, the last seven nights, and the dream book.
 import { art, el } from './dom.js';
+import { badges } from './badges.js';
 import { dreams, postcard } from './dreams.js';
+import { openCard } from './postcards.js';
 import { formatMinutes, goodNights, PLACES, recap, SOUVENIRS, streak, WEEK_GOAL, WEEK_STARS, weekStart } from './sleep.js';
 import { $, profile, state } from './state.js';
 import { WARDROBE } from './wardrobe.js';
@@ -81,9 +83,23 @@ export function drawBook() {
   $('book-count').textContent = cards.length
     ? `${owner.name} has ${unique} of ${PLACES * SOUVENIRS} postcards.`
     : `Log a night and ${owner.name} brings back a postcard.`;
-  $('book').replaceChildren(...cards.slice(0, wholeBook ? cards.length : BOOK_PAGE).map((c) => postcard(c, owner)));
+  $('book').replaceChildren(...cards.slice(0, wholeBook ? cards.length : BOOK_PAGE).map((c) => postcard(c, owner, openCard)));
   $('book-more').hidden = cards.length <= BOOK_PAGE;
   $('book-more').textContent = wholeBook ? 'Show fewer' : `Show all ${cards.length}`;
+}
+
+// A badge's picture fills its circle if it's a place, and sits in the middle if it's a thing.
+const medal = (icon) => (icon.startsWith('place') ? art('25 0 110 110', [{ id: icon }])
+  : icon.startsWith('mood') ? art('-8 -8 80 80', [{ id: icon }]) : art('-17 -17 34 34', [{ id: icon }]));
+
+export function drawBadges() {
+  const all = badges(state.data.entries, state.today);
+  $('badge-count').textContent = `${all.filter((b) => b.won).length} of ${all.length}`;
+  $('badges').replaceChildren(...all.map((b) => {
+    const progress = !b.won && b.need > 1 ? `, ${b.have} of ${b.need}` : '';
+    return el('li', { className: b.won ? 'badge won' : 'badge' }, el('span', { className: 'medal' }, medal(b.icon)),
+      el('strong', {}, b.name), el('span', { className: 'small' }, b.won ? `${b.how}. Done!` : b.how + progress));
+  }));
 }
 
 export function setupProgress() {
